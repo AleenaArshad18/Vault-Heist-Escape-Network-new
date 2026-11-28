@@ -13,6 +13,7 @@
 #include "MinHeap.h"
 #include "LevelManager.h"
 #include "Validator.h"
+#include "ScoreManager.h"
 
 using namespace std;
 
@@ -1507,6 +1508,103 @@ int main()
             ? "ALL TESTS PASSED"
             : "SOME TESTS FAILED")
         << endl;
+
+
+    // =====================================================
+    // SCORE MANAGER TESTS
+    // =====================================================
+
+    cout << endl << "========== SCORE MANAGER TESTS ==========" << endl;
+
+    ScoreManager scoreManager;
+
+    // TEST 1: Optimal route mission, no mistakes = 3 stars.
+    bool routeStarted = scoreManager.startMission(3, true, true, 10);
+    bool routeHeatRecorded = scoreManager.recordHeat(10);
+    bool routeCompleted = scoreManager.completeMission(true, true);
+
+    bool threeStarResult = routeStarted && routeHeatRecorded &&
+        routeCompleted && scoreManager.getMissionStars(3) == 3;
+
+    cout << "Optimal route mission earns 3 stars: "
+        << (threeStarResult ? "PASSED" : "FAILED") << endl;
+
+    // TEST 2: Route result within 125% and one mistake = 2 stars.
+    bool secondRouteStarted = scoreManager.startMission(4, true, true, 10);
+    scoreManager.recordMistake();
+    bool secondRouteHeat = scoreManager.recordHeat(12);
+    bool secondRouteCompleted = scoreManager.completeMission(true, false);
+
+    bool twoStarResult = secondRouteStarted && secondRouteHeat &&
+        secondRouteCompleted && scoreManager.getMissionStars(4) == 2;
+
+    cout << "Route within 125% with one mistake earns 2 stars: "
+        << (twoStarResult ? "PASSED" : "FAILED") << endl;
+
+    // TEST 3: Exceeding the heat limit fails the mission.
+    bool heatLimitStarted = scoreManager.startMission(5, true, true, 10);
+    bool heatLimitExceeded = !scoreManager.recordHeat(18);
+
+    bool heatFailureResult = heatLimitStarted && heatLimitExceeded &&
+        scoreManager.isMissionFailed() &&
+        !scoreManager.isMissionActive() &&
+        scoreManager.getMissionStars(5) == 0;
+
+    cout << "Exceeding heat limit fails mission: "
+        << (heatFailureResult ? "PASSED" : "FAILED") << endl;
+
+    // TEST 4: Non-route missions do not use heat.
+    bool nonRouteStarted = scoreManager.startMission(7, false, true, 0);
+    bool nonRouteHeatDisabled = !scoreManager.isHeatEnabled() &&
+        !scoreManager.recordHeat(5);
+    bool nonRouteCompleted = scoreManager.completeMission(true, true);
+
+    bool nonRouteResult = nonRouteStarted && nonRouteHeatDisabled &&
+        nonRouteCompleted && scoreManager.getMissionStars(7) == 3;
+
+    cout << "Non-route mission ignores heat and earns 3 stars: "
+        << (nonRouteResult ? "PASSED" : "FAILED") << endl;
+
+    // TEST 5: Negative-weight route mission must not enable heat.
+    bool negativeRouteStarted = scoreManager.startMission(4, true, false, 0);
+    bool negativeRouteHeatDisabled = negativeRouteStarted &&
+        !scoreManager.isHeatEnabled() &&
+        !scoreManager.recordHeat(10);
+
+    cout << "Negative-weight route does not use heat: "
+        << (negativeRouteHeatDisabled ? "PASSED" : "FAILED") << endl;
+
+    // TEST 6: Restart clears current attempt values.
+    scoreManager.recordMistake();
+    scoreManager.restartMission();
+
+    bool restartScoreResult = scoreManager.isMissionActive() &&
+        scoreManager.getCurrentHeat() == 0 &&
+        scoreManager.getMistakeCount() == 0 &&
+        scoreManager.getCurrentStars() == 0;
+
+    cout << "Restart clears current attempt: "
+        << (restartScoreResult ? "PASSED" : "FAILED") << endl;
+
+    // TEST 7: Best stars are retained and total stars are not duplicated.
+    scoreManager.completeMission(true, true);
+    int starsAfterFirstCompletion = scoreManager.getTotalStars();
+
+    scoreManager.startMission(3, true, true, 10);
+    scoreManager.recordHeat(10);
+    scoreManager.completeMission(true, true);
+
+    bool bestStarsRetained = scoreManager.getMissionStars(3) == 3 &&
+        scoreManager.getTotalStars() == starsAfterFirstCompletion;
+
+    cout << "Best stars retained without duplicate total: "
+        << (bestStarsRetained ? "PASSED" : "FAILED") << endl;
+
+    cout << "Completed missions: "
+        << scoreManager.getCompletedMissionCount() << endl;
+
+    cout << "Total stars: "
+        << scoreManager.getTotalStars() << endl;
 
     return 0;
 }
