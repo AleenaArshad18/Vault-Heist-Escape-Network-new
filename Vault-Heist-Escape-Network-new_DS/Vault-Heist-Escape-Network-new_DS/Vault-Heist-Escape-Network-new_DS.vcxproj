@@ -160,6 +160,7 @@
     <ClCompile Include="Prim.cpp" />
     <ClCompile Include="TopologicalSort.cpp" />
     <ClCompile Include="UnionFind.cpp" />
+    <ClCompile Include="Validator.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AlgorithmEvent.h" />
@@ -176,6 +177,7 @@
     <ClInclude Include="Prim.h" />
     <ClInclude Include="TopologicalSort.h" />
     <ClInclude Include="UnionFind.h" />
+    <ClInclude Include="Validator.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
