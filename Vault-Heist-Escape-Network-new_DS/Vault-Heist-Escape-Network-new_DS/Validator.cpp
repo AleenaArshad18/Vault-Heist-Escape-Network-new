@@ -79,13 +79,17 @@ bool Validator::validateTraversal(
     const Graph& graph,
     int startVertexID,
     const int order[],
-    int orderCount
+    int orderCount,
+    const int parents[]
 ) const
 {
     int vertexCount = graph.getVertexCount();
 
-    if (order == nullptr || vertexCount == 0 ||
-        orderCount <= 0 || orderCount > vertexCount)
+    if (order == nullptr ||
+        parents == nullptr ||
+        vertexCount == 0 ||
+        orderCount <= 0 ||
+        orderCount > vertexCount)
     {
         return false;
     }
@@ -95,60 +99,70 @@ bool Validator::validateTraversal(
     if (startIndex == -1 || order[0] != startVertexID)
         return false;
 
-    bool* visited = new bool[vertexCount];
+    // Store each visited vertex's position in the submitted order.
+    int* positions = new int[vertexCount];
 
     for (int i = 0; i < vertexCount; i++)
-        visited[i] = false;
+        positions[i] = -1;
+
+    bool valid = true;
 
     for (int i = 0; i < orderCount; i++)
     {
         int currentIndex = graph.getVertexIndexByID(order[i]);
 
-        if (currentIndex == -1 || visited[currentIndex])
+        if (currentIndex == -1 || positions[currentIndex] != -1)
         {
-            delete[] visited;
-            return false;
+            valid = false;
+            break;
         }
 
-        visited[currentIndex] = true;
-
-        if (i == 0)
-            continue;
-
-        bool connectedToPrevious = false;
-
-        for (int j = 0; j < i && !connectedToPrevious; j++)
-        {
-            int previousIndex =
-                graph.getVertexIndexByID(order[j]);
-
-            const EdgeNode* edge =
-                graph.getAdjacencyHead(previousIndex);
-
-            while (edge != nullptr)
-            {
-                if (edge->destinationIndex == currentIndex)
-                {
-                    connectedToPrevious = true;
-                    break;
-                }
-
-                edge = edge->next;
-            }
-        }
-
-        if (!connectedToPrevious)
-        {
-            delete[] visited;
-            return false;
-        }
+        positions[currentIndex] = i;
     }
 
-    // Check that every vertex reachable from the start
-    // is included in the submitted traversal.
+    // The starting vertex must not have a parent.
+    if (valid && parents[startIndex] != -1)
+        valid = false;
 
+    // Every other visited vertex must have a real incoming
+    // traversal-tree edge from a vertex visited earlier.
+    for (int i = 1; i < orderCount && valid; i++)
+    {
+        int currentIndex = graph.getVertexIndexByID(order[i]);
+        int parentIndex = parents[currentIndex];
+
+        if (parentIndex < 0 ||
+            parentIndex >= vertexCount ||
+            positions[parentIndex] < 0 ||
+            positions[parentIndex] >= i)
+        {
+            valid = false;
+            break;
+        }
+
+        bool parentEdgeExists = false;
+
+        const EdgeNode* edge =
+            graph.getAdjacencyHead(parentIndex);
+
+        while (edge != nullptr)
+        {
+            if (edge->destinationIndex == currentIndex)
+            {
+                parentEdgeExists = true;
+                break;
+            }
+
+            edge = edge->next;
+        }
+
+        if (!parentEdgeExists)
+            valid = false;
+    }
+
+    // Independently find every vertex reachable from the start.
     bool* reachable = new bool[vertexCount];
-    int* queue = new int[vertexCount];
+    int* pending = new int[vertexCount];
 
     for (int i = 0; i < vertexCount; i++)
         reachable[i] = false;
@@ -156,12 +170,12 @@ bool Validator::validateTraversal(
     int front = 0;
     int rear = 0;
 
-    queue[rear++] = startIndex;
+    pending[rear++] = startIndex;
     reachable[startIndex] = true;
 
     while (front < rear)
     {
-        int currentIndex = queue[front++];
+        int currentIndex = pending[front++];
 
         const EdgeNode* edge =
             graph.getAdjacencyHead(currentIndex);
@@ -173,27 +187,24 @@ bool Validator::validateTraversal(
             if (!reachable[neighbourIndex])
             {
                 reachable[neighbourIndex] = true;
-                queue[rear++] = neighbourIndex;
+                pending[rear++] = neighbourIndex;
             }
 
             edge = edge->next;
         }
     }
 
-    bool valid = true;
-
-    for (int i = 0; i < vertexCount; i++)
+    // The submitted order must contain every reachable vertex
+    // and must not contain vertices outside the reachable set.
+    for (int i = 0; i < vertexCount && valid; i++)
     {
-        if (reachable[i] && !visited[i])
-        {
+        if (reachable[i] != (positions[i] != -1))
             valid = false;
-            break;
-        }
     }
 
-    delete[] visited;
+    delete[] positions;
     delete[] reachable;
-    delete[] queue;
+    delete[] pending;
 
     return valid;
 }
