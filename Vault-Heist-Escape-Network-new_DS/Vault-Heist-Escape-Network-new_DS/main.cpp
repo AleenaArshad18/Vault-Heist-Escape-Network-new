@@ -12,6 +12,7 @@
 #include "AlgorithmEvent.h"
 #include "MinHeap.h"
 #include "LevelManager.h"
+#include "Validator.h"
 
 using namespace std;
 
@@ -1185,6 +1186,307 @@ int main()
 
     cout << "Mission restart: "
         << (restartWorked ? "PASSED" : "FAILED") << endl;
+
+
+    // =====================================================
+    // VALIDATOR TESTS
+    // =====================================================
+
+    cout << endl << "========== VALIDATOR TESTS ==========" << endl;
+
+    Validator validator;
+    int validatorPassed = 0;
+    int validatorTotal = 0;
+
+    LevelManager validatorLevels;
+
+    // TEST 1: Traversal structure and parent-edge validation.
+    cout << endl << "TEST 1: Traversal Validation" << endl;
+
+    validatorLevels.loadMission(1);
+    const Graph* traversalTestGraph = validatorLevels.getCurrentGraph();
+
+    int traversalOrder[5] = { 0, 3, 2, 1, 4 };
+    int traversalParents[5] = { -1, 0, 0, 0, 1 };
+
+    bool validTraversal = validator.validateTraversal(
+        *traversalTestGraph, 0, traversalOrder, 5, traversalParents
+    );
+
+    showValidatorTest(
+        "Valid traversal with real parent edges",
+        validTraversal, true, validatorPassed, validatorTotal
+    );
+
+    int invalidTraversalOrder[5] = { 0, 3, 2, 1, 1 };
+
+    bool invalidTraversal = validator.validateTraversal(
+        *traversalTestGraph, 0, invalidTraversalOrder, 5, traversalParents
+    );
+
+    showValidatorTest(
+        "Traversal containing duplicate vertex",
+        invalidTraversal, false, validatorPassed, validatorTotal
+    );
+
+    int invalidTraversalParents[5] = { -1, 4, 0, 0, 1 };
+
+    bool invalidParentTraversal = validator.validateTraversal(
+        *traversalTestGraph, 0, traversalOrder, 5, invalidTraversalParents
+    );
+
+    showValidatorTest(
+        "Traversal with invalid parent edge",
+        invalidParentTraversal, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 2: Shortest paths.
+    cout << endl << "TEST 2: Shortest Path Validation" << endl;
+
+    validatorLevels.loadMission(3);
+    const Graph* shortestTestGraph = validatorLevels.getCurrentGraph();
+
+    int correctDistances[5] = { 0, 4, 7, 8, 10 };
+    int correctPrevious[5] = { -1, 0, 0, 1, 3 };
+
+    bool validShortestPaths = validator.validateShortestPaths(
+        *shortestTestGraph, 0, correctDistances, correctPrevious
+    );
+
+    showValidatorTest(
+        "Correct shortest distances and predecessors",
+        validShortestPaths, true, validatorPassed, validatorTotal
+    );
+
+    int incorrectDistances[5] = { 0, 4, 7, 8, 15 };
+
+    bool invalidShortestPaths = validator.validateShortestPaths(
+        *shortestTestGraph, 0, incorrectDistances, correctPrevious
+    );
+
+    showValidatorTest(
+        "Incorrect shortest distance",
+        invalidShortestPaths, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 3: Minimum spanning tree.
+    cout << endl << "TEST 3: MST Validation" << endl;
+
+    validatorLevels.loadMission(5);
+    const Graph* mstTestGraph = validatorLevels.getCurrentGraph();
+
+    Edge validMSTEdges[4];
+    validMSTEdges[0] = *mstTestGraph->getEdgeAt(5);
+    validMSTEdges[1] = *mstTestGraph->getEdgeAt(1);
+    validMSTEdges[2] = *mstTestGraph->getEdgeAt(7);
+    validMSTEdges[3] = *mstTestGraph->getEdgeAt(3);
+
+    bool validMST = validator.validateMST(
+        *mstTestGraph, validMSTEdges, 4, 22, 22
+    );
+
+    showValidatorTest(
+        "Correct MST with total weight 22",
+        validMST, true, validatorPassed, validatorTotal
+    );
+
+    Edge invalidMSTEdges[4];
+    for (int i = 0; i < 4; i++)
+        invalidMSTEdges[i] = validMSTEdges[i];
+
+    // Replacing one selected edge with edge 0 creates a cycle
+    // and leaves one vertex disconnected.
+    invalidMSTEdges[3] = *mstTestGraph->getEdgeAt(0);
+
+    bool invalidMST = validator.validateMST(
+        *mstTestGraph, invalidMSTEdges, 4, 22, 22
+    );
+
+    showValidatorTest(
+        "MST with invalid cycle/disconnected structure",
+        invalidMST, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 4: Topological ordering.
+    cout << endl << "TEST 4: Topological Order Validation" << endl;
+
+    validatorLevels.loadMission(7);
+    const Graph* topoTestGraph = validatorLevels.getCurrentGraph();
+
+    int validTopoOrder[5] = { 0, 1, 2, 3, 4 };
+    int invalidTopoOrder[5] = { 0, 3, 1, 2, 4 };
+
+    bool validTopo = validator.validateTopologicalOrder(
+        *topoTestGraph, validTopoOrder, 5
+    );
+
+    showValidatorTest(
+        "Valid topological ordering",
+        validTopo, true, validatorPassed, validatorTotal
+    );
+
+    bool invalidTopo = validator.validateTopologicalOrder(
+        *topoTestGraph, invalidTopoOrder, 5
+    );
+
+    showValidatorTest(
+        "Ordering violating directed prerequisites",
+        invalidTopo, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 5: Bipartite colours.
+    cout << endl << "TEST 5: Bipartite Colour Validation" << endl;
+
+    validatorLevels.loadMission(8);
+    const Graph* bipartiteTestGraph = validatorLevels.getCurrentGraph();
+
+    int validColours[4] = { 0, 1, 0, 1 };
+    int invalidColours[4] = { 0, 0, 0, 1 };
+
+    bool validColouring = validator.validateBipartiteColours(
+        *bipartiteTestGraph, validColours
+    );
+
+    showValidatorTest(
+        "Correct two-colouring",
+        validColouring, true, validatorPassed, validatorTotal
+    );
+
+    bool invalidColouring = validator.validateBipartiteColours(
+        *bipartiteTestGraph, invalidColours
+    );
+
+    showValidatorTest(
+        "Adjacent vertices with same colour",
+        invalidColouring, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 6: Bridges and articulation points.
+    cout << endl << "TEST 6: Critical Points Validation" << endl;
+
+    validatorLevels.loadMission(9);
+    const Graph* criticalTestGraph = validatorLevels.getCurrentGraph();
+
+    Edge validBridgeEdges[2];
+    validBridgeEdges[0] = *criticalTestGraph->getEdgeAt(3);
+    validBridgeEdges[1] = *criticalTestGraph->getEdgeAt(4);
+
+    int validArticulationPoints[2] = { 1, 3 };
+
+    bool validCriticalPoints = validator.validateCriticalPoints(
+        *criticalTestGraph,
+        validBridgeEdges,
+        2,
+        validArticulationPoints,
+        2
+    );
+
+    showValidatorTest(
+        "Correct bridges and articulation points",
+        validCriticalPoints, true, validatorPassed, validatorTotal
+    );
+
+    int incompleteArticulationPoints[1] = { 1 };
+
+    bool invalidCriticalPoints = validator.validateCriticalPoints(
+        *criticalTestGraph,
+        validBridgeEdges,
+        2,
+        incompleteArticulationPoints,
+        1
+    );
+
+    showValidatorTest(
+        "Missing articulation point",
+        invalidCriticalPoints, false, validatorPassed, validatorTotal
+    );
+
+
+    // TEST 7: Maximum flow and minimum cut.
+    cout << endl << "TEST 7: Maximum Flow Validation" << endl;
+
+    validatorLevels.loadMission(10);
+    const Graph* flowTestGraph = validatorLevels.getCurrentGraph();
+
+    EdmondsKarp validatorEdmondsKarp;
+
+    int validatedMaxFlow = 0;
+    int validatedMinCutCount = 0;
+    Edge validatedMinCutEdges[12];
+    int validatedEdgeFlows[12];
+
+    bool maximumFlowCalculated = validatorEdmondsKarp.findMaxFlow(
+        *flowTestGraph,
+        0,
+        5,
+        validatedMaxFlow,
+        validatedMinCutEdges,
+        validatedMinCutCount,
+        validatedEdgeFlows
+    );
+
+    bool validMaximumFlow = false;
+
+    if (maximumFlowCalculated)
+    {
+        validMaximumFlow = validator.validateMaxFlow(
+            *flowTestGraph,
+            0,
+            5,
+            validatedMaxFlow,
+            validatedEdgeFlows,
+            validatedMinCutEdges,
+            validatedMinCutCount
+        );
+    }
+
+    showValidatorTest(
+        "Correct maximum flow and minimum cut",
+        validMaximumFlow, true, validatorPassed, validatorTotal
+    );
+
+    int incorrectEdgeFlows[12];
+
+    for (int i = 0; i < flowTestGraph->getEdgeCount(); i++)
+        incorrectEdgeFlows[i] = validatedEdgeFlows[i];
+
+    incorrectEdgeFlows[0]++;
+
+    bool invalidMaximumFlow = false;
+
+    if (maximumFlowCalculated)
+    {
+        invalidMaximumFlow = validator.validateMaxFlow(
+            *flowTestGraph,
+            0,
+            5,
+            validatedMaxFlow,
+            incorrectEdgeFlows,
+            validatedMinCutEdges,
+            validatedMinCutCount
+        );
+    }
+
+    showValidatorTest(
+        "Maximum flow containing incorrect edge flow",
+        invalidMaximumFlow, false, validatorPassed, validatorTotal
+    );
+
+
+    cout << endl << "========== VALIDATOR TEST SUMMARY ==========" << endl;
+    cout << "Tests passed: " << validatorPassed
+        << " / " << validatorTotal << endl;
+
+    cout << "Overall Validator result: "
+        << (validatorPassed == validatorTotal
+            ? "ALL TESTS PASSED"
+            : "SOME TESTS FAILED")
+        << endl;
 
     return 0;
 }
