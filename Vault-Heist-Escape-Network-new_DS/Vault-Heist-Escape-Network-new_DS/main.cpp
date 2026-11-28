@@ -38,6 +38,26 @@ void displayEvents(EventRecorder& events, const char* algorithmName)
     }
 }
 
+void showValidatorTest(
+    const char* testName,
+    bool actualResult,
+    bool expectedResult,
+    int& passed,
+    int& total
+)
+{
+    total++;
+
+    bool testPassed = (actualResult == expectedResult);
+
+    if (testPassed)
+        passed++;
+
+    cout << testName << ": "
+        << (testPassed ? "PASSED" : "FAILED")
+        << endl;
+}
+
 int main()
 {
     Graph graph(10, 20);
