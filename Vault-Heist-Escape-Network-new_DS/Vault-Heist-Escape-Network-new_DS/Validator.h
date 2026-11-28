@@ -17,11 +17,14 @@ private:
     ) const;
 
 public:
+    // parents[] is indexed by vertex index.
+    // Each value is the parent vertex index; the start vertex uses -1.
     bool validateTraversal(
         const Graph& graph,
         int startVertexID,
         const int order[],
-        int orderCount
+        int orderCount,
+        const int parents[]
     ) const;
 
     bool validateShortestPaths(
