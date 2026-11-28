@@ -352,8 +352,13 @@ bool Validator::validateMST(
     int vertexCount = graph.getVertexCount();
     int edgeCount = graph.getEdgeCount();
 
-    if (vertexCount == 0 || mstEdges == nullptr)
+    if (vertexCount == 0 ||
+        mstEdges == nullptr ||
+        mstCount < 0 ||
+        mstCount > edgeCount)
+    {
         return false;
+    }
 
     if (mstCount != vertexCount - 1 ||
         totalWeight != expectedWeight)
@@ -632,7 +637,10 @@ bool Validator::validateCriticalPoints(
     int edgeCount = graph.getEdgeCount();
 
     if (vertexCount == 0 ||
-        bridgeCount < 0 || articulationCount < 0)
+        bridgeCount < 0 ||
+        bridgeCount > edgeCount ||
+        articulationCount < 0 ||
+        articulationCount > vertexCount)
     {
         return false;
     }
@@ -803,8 +811,10 @@ bool Validator::validateMaxFlow(
     int vertexCount = graph.getVertexCount();
     int edgeCount = graph.getEdgeCount();
 
-    if (vertexCount == 0 || edgeFlows == nullptr ||
+    if (vertexCount == 0 ||
+        edgeFlows == nullptr ||
         minCutCount < 0 ||
+        minCutCount > edgeCount ||
         (minCutCount > 0 && minCutEdges == nullptr) ||
         maxFlow < 0)
     {
