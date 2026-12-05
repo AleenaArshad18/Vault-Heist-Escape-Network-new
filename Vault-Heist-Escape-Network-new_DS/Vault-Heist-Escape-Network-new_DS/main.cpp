@@ -79,8 +79,11 @@ int main() {
 
     sf::Font font;
     bool fontLoaded = font.loadFromFile(
-        "C:/Windows/Fonts/arial.ttf"
+        "C:/Windows/Fonts/georgiab.ttf"
     );
+    if (!fontLoaded) {
+        fontLoaded = font.loadFromFile("C:/Windows/Fonts/arial.ttf");
+    }
 
     sf::Texture walkTexture, idleTexture, backgroundTexture;
     sf::Sprite backgroundSprite;
@@ -131,7 +134,7 @@ int main() {
     bool faceLeft = false;
 
     std::string status =
-        "Select a connected district to move along a graph edge.";
+        "Choose a connected district and leave your trail in the snow.";
 
     auto getVertex = [&](int id) -> const Vertex* {
         if (!graph)
@@ -200,7 +203,7 @@ int main() {
         actorPos = screenPos(start);
 
         status =
-            "Mission reset. Start at the Vault and follow the network.";
+            "Fresh snowfall. Find the connected route out of the Vault.";
         };
 
     auto drawText = [&](
@@ -213,6 +216,9 @@ int main() {
                 return;
 
             sf::Text t(s, font, size);
+            t.setStyle(sf::Text::Bold);
+            t.setOutlineThickness(0.7f);
+            t.setOutlineColor(sf::Color(4, 14, 27, 220));
 
             t.setPosition(p);
             t.setFillColor(c);
@@ -496,6 +502,20 @@ int main() {
             }
         }
 
+        // Dark, frosted graph stage: separates the network from the busy winter art.
+        sf::RectangleShape graphStage({ 950.f, WINDOW_H - 148.f });
+        graphStage.setPosition(0.f, 112.f);
+        graphStage.setFillColor(sf::Color(5, 18, 35, 205));
+        graphStage.setOutlineThickness(2.f);
+        graphStage.setOutlineColor(sf::Color(210, 235, 255, 120));
+        window.draw(graphStage);
+
+        // Christmas-red accent rail along the graph stage.
+        sf::RectangleShape graphRail({ 5.f, WINDOW_H - 148.f });
+        graphRail.setPosition(944.f, 112.f);
+        graphRail.setFillColor(sf::Color(190, 42, 62, 235));
+        window.draw(graphRail);
+
         sf::RectangleShape header({
             (float)WINDOW_W,
             112.f
@@ -507,28 +527,60 @@ int main() {
 
         window.draw(header);
 
-        sf::RectangleShape sidebar({
-            330.f,
-            WINDOW_H - 112.f
-            });
-
+        // Frosted-glass mission panel with icy trim.
+        sf::RectangleShape sidebar({ 330.f, WINDOW_H - 112.f });
         sidebar.setPosition(950.f, 112.f);
-        sidebar.setFillColor(PANEL);
-
+        sidebar.setFillColor(sf::Color(7, 20, 38, 246));
+        sidebar.setOutlineThickness(2.f);
+        sidebar.setOutlineColor(sf::Color(235, 241, 255, 220));
         window.draw(sidebar);
+
+        sf::RectangleShape sidebarTop({ 330.f, 8.f });
+        sidebarTop.setPosition(950.f, 112.f);
+        sidebarTop.setFillColor(sf::Color(190, 42, 62));
+        window.draw(sidebarTop);
+
+        // Snowflake and holly-red accents on the briefing panel.
+        for (int i = 0; i < 5; ++i) {
+            sf::CircleShape flake(2.2f);
+            flake.setPosition(1235.f + i * 9.f, 139.f + (i % 2) * 5.f);
+            flake.setFillColor(sf::Color(230, 247, 255, 230));
+            window.draw(flake);
+        }
+        // Tiny six-point snowflake motif beside the briefing title.
+        sf::Vertex flakeLines[] = {
+            sf::Vertex({1247.f, 164.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1261.f, 164.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1254.f, 157.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1254.f, 171.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1249.f, 159.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1259.f, 169.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1249.f, 169.f}, sf::Color(225, 245, 255)),
+            sf::Vertex({1259.f, 159.f}, sf::Color(225, 245, 255))
+        };
+        window.draw(flakeLines, 8, sf::Lines);
+        sf::CircleShape holly(5.f);
+        holly.setPosition(1218.f, 157.f);
+        holly.setFillColor(sf::Color(190, 42, 62));
+        window.draw(holly);
 
         const MissionInfo* info =
             levels.getMissionInfo(mission);
 
         drawText(
-            "VAULT HEIST  /  ESCAPE NETWORK",
+            "FROSTBOUND HEIST  /  THE WINTER ESCAPE NETWORK",
             27,
             { 28, 12 },
             GOLD
         );
 
+        sf::RectangleShape headerRule({ 500.f, 2.f });
+        headerRule.setPosition(30.f, 106.f);
+        headerRule.setFillColor(sf::Color(151, 219, 242, 170));
+        window.draw(headerRule);
+
         drawText(
-            "ACT " +
+            "WINTER ACT " +
             std::to_string(info ? info->actNumber : 1) +
             "   MISSION " +
             std::to_string(mission) +
@@ -573,11 +625,11 @@ int main() {
             sf::Vertex line[2] = {
                 sf::Vertex(
                     p,
-                    used ? GOLD : sf::Color(91, 119, 139)
+                    used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
                 ),
                 sf::Vertex(
                     q,
-                    used ? GOLD : sf::Color(91, 119, 139)
+                    used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
                 )
             };
 
@@ -590,13 +642,13 @@ int main() {
             labelBG.setOrigin(13, 13);
             labelBG.setPosition(mid);
             labelBG.setFillColor(
-                sf::Color(9, 16, 25)
+                sf::Color(5, 19, 35, 245)
             );
 
             labelBG.setOutlineThickness(1);
 
             labelBG.setOutlineColor(
-                used ? GOLD : sf::Color(65, 88, 106)
+                used ? sf::Color(255, 218, 145) : sf::Color(190, 42, 62)
             );
 
             window.draw(labelBG);
@@ -650,7 +702,7 @@ int main() {
                     arrow.setFillColor(
                         used
                         ? GOLD
-                        : sf::Color(130, 165, 185)
+                        : sf::Color(230, 245, 255)
                     );
 
                     window.draw(arrow);
@@ -679,31 +731,37 @@ int main() {
 
             node.setPosition(p);
 
+            // Icy district marker: deep winter-blue body, snow rim, warm active glow.
+            // Strong cranberry markers with high-contrast icy rims.
             node.setFillColor(
                 v->id == currentVertex
-                ? sf::Color(35, 111, 119)
-                : (
-                    wasVisited(v->id)
-                    ? sf::Color(39, 75, 83)
-                    : sf::Color(27, 42, 57)
-                    )
+                ? sf::Color(198, 38, 57)
+                : (wasVisited(v->id)
+                    ? sf::Color(127, 35, 54)
+                    : sf::Color(45, 32, 49))
             );
-
-            node.setOutlineThickness(
-                v->id == currentVertex ? 4.f : 2.f
-            );
-
+            node.setOutlineThickness(v->id == currentVertex ? 5.f : 3.f);
             node.setOutlineColor(
                 v->id == currentVertex
-                ? GOLD
-                : (
-                    wasVisited(v->id)
-                    ? CYAN
-                    : sf::Color(102, 137, 157)
-                    )
+                ? sf::Color(255, 245, 218)
+                : (wasVisited(v->id)
+                    ? sf::Color(255, 205, 153)
+                    : sf::Color(194, 235, 255))
             );
-
             window.draw(node);
+
+            // Snow cap sits across the top edge of each round district node.
+            sf::CircleShape snowCap(NODE_RADIUS - 3.f, 30);
+            snowCap.setOrigin(NODE_RADIUS - 3.f, NODE_RADIUS - 3.f);
+            snowCap.setPosition(p.x, p.y - 1.f);
+            snowCap.setScale(1.f, 0.48f);
+            snowCap.setFillColor(sf::Color(235, 247, 255, 245));
+            window.draw(snowCap);
+
+            sf::CircleShape snowSpark(2.4f);
+            snowSpark.setPosition(p.x - 13.f, p.y - 18.f);
+            snowSpark.setFillColor(sf::Color(255, 255, 255, 235));
+            window.draw(snowSpark);
 
             drawText(
                 v->name,
@@ -786,10 +844,10 @@ int main() {
         }
 
         drawText(
-            "MISSION INTEL",
+            "WINTER MISSION BRIEF",
             20,
             { 978, 139 },
-            GOLD
+            sf::Color(255, 224, 180)
         );
 
         drawText(
@@ -800,10 +858,10 @@ int main() {
         );
 
         drawText(
-            "OBJECTIVE",
+            "YOUR WINTER OBJECTIVE",
             14,
             { 978, 220 },
-            GOLD
+            sf::Color(255, 105, 122)
         );
 
         if (info) {
@@ -843,10 +901,10 @@ int main() {
         }
 
         drawText(
-            "NETWORK STATUS",
+            "ESCAPE ROUTE STATUS",
             14,
             { 978, 370 },
-            GOLD
+            sf::Color(255, 105, 122)
         );
 
         drawText(
@@ -870,10 +928,10 @@ int main() {
         );
 
         drawText(
-            "Last action",
+            "FIELD REPORT",
             14,
             { 978, 461 },
-            GOLD
+            sf::Color(255, 105, 122)
         );
 
         {
@@ -931,7 +989,7 @@ int main() {
         window.draw(footer);
 
         drawText(
-            "WASD / ARROWS: MOVE ALONG EDGES   |   "
+            "WASD / ARROWS: FOLLOW THE ROUTE   |   "
             "PAGE UP/DOWN: CHANGE MISSION   |   "
             "R: RESTART   |   1-0: SELECT MISSION   |   ESC: EXIT",
             13,
