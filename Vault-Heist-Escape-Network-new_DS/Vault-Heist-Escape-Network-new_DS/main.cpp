@@ -1,4 +1,5 @@
 #include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -76,6 +77,14 @@ int main() {
     );
 
     window.setFramerateLimit(60);
+
+    // Background music: place the converted song at assets/audio/jingle_bells.ogg.
+    sf::Music christmasMusic;
+    if (christmasMusic.openFromFile("assets/audio/jingle_bells.ogg")) {
+        christmasMusic.setLoop(true);
+        christmasMusic.setVolume(35.f);
+        christmasMusic.play();
+    }
 
     sf::Font font;
     bool fontLoaded = font.loadFromFile(

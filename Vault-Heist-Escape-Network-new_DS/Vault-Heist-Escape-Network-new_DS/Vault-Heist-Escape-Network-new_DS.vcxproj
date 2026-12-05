@@ -125,7 +125,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>sfml-graphics-d.lib
 ;sfml-window-d.lib
-;sfml-system-d.lib</AdditionalDependencies>
+;sfml-system-d.lib;sfml-audio-d.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
@@ -148,7 +148,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>sfml-graphics.lib
 ;sfml-window.lib
-;sfml-system.lib</AdditionalDependencies>
+;sfml-system.lib;sfml-audio.lib</AdditionalDependencies>
       <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
