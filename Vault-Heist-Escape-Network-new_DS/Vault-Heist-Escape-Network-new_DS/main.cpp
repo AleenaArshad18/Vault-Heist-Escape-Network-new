@@ -1,1610 +1,946 @@
-#include <iostream>
-#include "Graph.h"
-#include "Dijkstra.h"
-#include "BellmanFord.h"
-#include "Kruskal.h"
-#include "Prim.h"
-#include "TopologicalSort.h"
-#include "Bipartite.h"
-#include "CriticalPoints.h"
-#include "EdmondsKarp.h"
-#include "EventRecorder.h"
-#include "AlgorithmEvent.h"
-#include "MinHeap.h"
+#include <SFML/Graphics.hpp>
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+#include <sstream>
 #include "LevelManager.h"
-#include "Validator.h"
-#include "ScoreManager.h"
 
-using namespace std;
+namespace {
+    constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
+    constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
+    constexpr float GRAPH_TOP = 175.f, GRAPH_BOTTOM = 570.f;
+    constexpr float NODE_RADIUS = 27.f;
 
-void displayEvents(EventRecorder& events, const char* algorithmName)
-{
-    cout << endl << algorithmName << " EVENT TEST:" << endl;
+    const sf::Color INK(13, 19, 29);
+    const sf::Color PANEL(19, 29, 42);
+    const sf::Color GOLD(255, 197, 83);
+    const sf::Color CYAN(87, 220, 222);
 
-    cout << "Event count: " << events.getEventCount() << endl;
+    sf::Vector2f mapPoint(
+        const Vertex& v,
+        float minX,
+        float maxX,
+        float minY,
+        float maxY
+    ) {
+        float x = (maxX > minX)
+            ? (v.x - minX) / (maxX - minX)
+            : .5f;
 
-    for (int i = 0; i < events.getEventCount(); i++)
-    {
-        const AlgorithmEvent* event = events.getEventAt(i);
+        float y = (maxY > minY)
+            ? (v.y - minY) / (maxY - minY)
+            : .5f;
 
-        cout << "Event " << i
-            << " | Type: " << event->type
-            << " | Vertex: " << event->vertexID
-            << " | Edge: " << event->edgeID
-            << " | From: " << event->fromID
-            << " | To: " << event->toID
-            << " | Value: " << event->value
-            << " | Auxiliary: " << event->auxiliaryValue
-            << " | " << event->message << endl;
+        return {
+            GRAPH_LEFT + 65.f + x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
+            GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
+        };
+    }
+
+    float distance(sf::Vector2f a, sf::Vector2f b) {
+        float x = a.x - b.x;
+        float y = a.y - b.y;
+
+        return std::sqrt(x * x + y * y);
+    }
+
+    bool edgeAllows(const Graph* graph, int fromID, int toID) {
+        if (!graph)
+            return false;
+
+        for (int i = 0; i < graph->getEdgeCount(); ++i) {
+            const Edge* e = graph->getEdgeAt(i);
+
+            if (!e)
+                continue;
+
+            if (e->fromID == fromID && e->toID == toID)
+                return true;
+
+            if (!e->directed &&
+                e->fromID == toID &&
+                e->toID == fromID)
+                return true;
+        }
+
+        return false;
     }
 }
 
-void showValidatorTest(
-    const char* testName,
-    bool actualResult,
-    bool expectedResult,
-    int& passed,
-    int& total
-)
-{
-    total++;
+int main() {
+    sf::RenderWindow window(
+        sf::VideoMode(WINDOW_W, WINDOW_H),
+        "VAULT HEIST | ESCAPE NETWORK",
+        sf::Style::Titlebar | sf::Style::Close
+    );
 
-    bool testPassed = (actualResult == expectedResult);
+    window.setFramerateLimit(60);
 
-    if (testPassed)
-        passed++;
+    sf::Font font;
+    bool fontLoaded = font.loadFromFile(
+        "C:/Windows/Fonts/arial.ttf"
+    );
 
-    cout << testName << ": "
-        << (testPassed ? "PASSED" : "FAILED")
-        << endl;
-}
-
-int main()
-{
-    Graph graph(10, 20);
-
-    graph.addVertex(0, "Vault", 100, 100);
-    graph.addVertex(1, "Bank", 300, 100);
-    graph.addVertex(2, "Airport", 500, 100);
-
-    graph.addEdge(0, 1, 5, 10, false);
-    graph.addEdge(1, 2, 8, 15, false);
-    graph.addEdge(0, 2, 12, 5, true);
-
-    graph.display();
-
-    graph.displayAdjacencyMatrix();
-
-    cout << endl;
-    cout << "Degree of Vault: " << graph.getDegree(0) << endl;
-
-    graph.displayNeighbours(0);
-
-    graph.displayNeighbours(1);
-
-    graph.displayNeighbours(2);
-
-    cout << endl;
-    graph.BFS(0);
-
-    cout << endl;
-    graph.DFS(0);
-
-    cout << endl << "========== BFS EVENT TEST ==========" << endl;
-
-    EventRecorder bfsEvents;
-
-    graph.BFS(0, &bfsEvents);
-
-    displayEvents(bfsEvents, "BFS");
-
-
-    cout << endl << "========== DFS EVENT TEST ==========" << endl;
-
-    EventRecorder dfsEvents;
-
-    graph.DFS(0, &dfsEvents);
-
-    displayEvents(dfsEvents, "DFS");
-
-    cout << endl;
-
-    Graph structureGraph(10, 20);
-
-    structureGraph.addVertex(0, "Vault", 100, 100);
-    structureGraph.addVertex(1, "Bank", 300, 100);
-    structureGraph.addVertex(2, "Airport", 500, 100);
-    structureGraph.addVertex(3, "Museum", 300, 300);
-    structureGraph.addVertex(4, "Hotel", 500, 300);
-
-    // First component: Vault, Bank, Airport form a cycle.
-
-    structureGraph.addEdge(0, 1, 5, 10, false);
-    structureGraph.addEdge(1, 2, 8, 10, false);
-    structureGraph.addEdge(2, 0, 4, 10, false);
-
-    // Second component: Museum and Hotel.
-
-    structureGraph.addEdge(3, 4, 6, 10, false);
-
-    cout << endl;
-    cout << "Connected Components Test:" << endl;
-
-    int componentCount = structureGraph.countConnectedComponents();
-
-    cout << "Number of Connected Components: " << componentCount << endl;
-
-    structureGraph.displayConnectedComponents();
-
-    // CONNECTED COMPONENTS EVENT TEST
-
-    cout << endl << "========== CONNECTED COMPONENTS EVENT TEST ==========" << endl;
-
-    EventRecorder componentEvents;
-
-    int eventComponentCount =
-        structureGraph.countConnectedComponents(&componentEvents);
-
-    cout << "Component count: " << eventComponentCount << endl;
-
-    displayEvents(componentEvents, "CONNECTED COMPONENTS");
-
-    cout << endl;
-    cout << "Undirected Cycle Detection Test:" << endl;
-
-    if (structureGraph.hasCycleUndirected())
-    {
-        cout << "Graph contains a cycle." << endl;
-    }
-    else
-    {
-        cout << "Graph does not contain a cycle." << endl;
+    sf::Texture walkTexture, idleTexture, backgroundTexture;
+    sf::Sprite backgroundSprite;
+    const bool backgroundLoaded = backgroundTexture.loadFromFile("assets/winter_bg.png");
+    if (backgroundLoaded) {
+        backgroundSprite.setTexture(backgroundTexture);
+        backgroundSprite.setScale(
+            (float)WINDOW_W / backgroundTexture.getSize().x,
+            (float)WINDOW_H / backgroundTexture.getSize().y
+        );
     }
 
-    // CYCLE DETECTION EVENT TEST
+    const bool walkLoaded = walkTexture.loadFromFile(
+        "assets/characters/GraveRobber_walk.png"
+    );
 
-    cout << endl << "========== CYCLE DETECTION EVENT TEST ==========" << endl;
+    const bool idleLoaded = idleTexture.loadFromFile(
+        "assets/characters/GraveRobber_idle.png"
+    );
 
-    EventRecorder cycleEvents;
+    sf::Sprite character;
 
-    bool eventCycleResult =
-        structureGraph.hasCycleUndirected(&cycleEvents);
+    LevelManager levels;
 
-    cout << "Cycle found: "
-        << (eventCycleResult ? "Yes" : "No") << endl;
+    int mission = 1;
+    levels.loadMission(mission);
 
-    displayEvents(cycleEvents, "CYCLE DETECTION");
+    const Graph* graph = levels.getCurrentGraph();
 
+    int currentVertex = 0;
+    int previousVertex = -1;
 
+    std::vector<int> visited;
 
-    graph.displayEdges();
+    sf::Vector2f actorPos;
+    sf::Vector2f moveStart, moveEnd;
 
-    cout << endl;
+    bool travelling = false;
 
-    if (graph.hasNegativeWeight())
-    {
-        cout << "Graph has negative weights." << endl;
-    }
-    else
-    {
-        cout << "Graph has no negative weights." << endl;
-    }
+    float moveTime = 0.f;
+    float moveDuration = .48f;
 
-    Dijkstra dijkstra;
+    float animTime = 0.f;
 
-    int distances[10];
-    int previous[10];
+    int walkFrame = 0;
+    int idleFrame = 0;
 
+    bool faceLeft = false;
 
-    bool dijkstraSuccess = dijkstra.findShortestPaths(graph, 0, distances, previous);
+    std::string status =
+        "Select a connected district to move along a graph edge.";
 
-    if (dijkstraSuccess)
-    {
-        cout << endl;
-        cout << "Dijkstra Shortest Distances:" << endl;
+    auto getVertex = [&](int id) -> const Vertex* {
+        if (!graph)
+            return nullptr;
 
-        for (int i = 0; i < graph.getVertexCount(); i++)
-        {
-            const Vertex* vertex = graph.getVertexAt(i);
+        for (int i = 0; i < graph->getVertexCount(); ++i) {
+            const Vertex* v = graph->getVertexAt(i);
 
-            cout << "Vertex " << vertex->id << ": ";
+            if (v && v->id == id)
+                return v;
+        }
 
-            if (distances[i] == 1000000000)
-            {
-                cout << "Unreachable";
+        return nullptr;
+        };
+
+    auto bounds = [&]() {
+        float minX = 0, maxX = 0;
+        float minY = 0, maxY = 0;
+
+        if (graph && graph->getVertexCount() > 0) {
+            const Vertex* v = graph->getVertexAt(0);
+
+            minX = maxX = v->x;
+            minY = maxY = v->y;
+
+            for (int i = 1; i < graph->getVertexCount(); ++i) {
+                v = graph->getVertexAt(i);
+
+                minX = std::min(minX, v->x);
+                maxX = std::max(maxX, v->x);
+
+                minY = std::min(minY, v->y);
+                maxY = std::max(maxY, v->y);
             }
-            else
-            {
-                cout << distances[i];
+        }
+
+        return std::vector<float>{
+            minX, maxX, minY, maxY
+        };
+        };
+
+    auto screenPos = [&](const Vertex* v) {
+        auto b = bounds();
+
+        return v
+            ? mapPoint(*v, b[0], b[1], b[2], b[3])
+            : sf::Vector2f(GRAPH_LEFT, GRAPH_TOP);
+        };
+
+    auto resetMission = [&]() {
+        levels.loadMission(mission);
+
+        graph = levels.getCurrentGraph();
+
+        currentVertex = 0;
+        previousVertex = -1;
+
+        visited.clear();
+        visited.push_back(currentVertex);
+
+        travelling = false;
+        moveTime = 0.f;
+
+        const Vertex* start = getVertex(currentVertex);
+
+        actorPos = screenPos(start);
+
+        status =
+            "Mission reset. Start at the Vault and follow the network.";
+        };
+
+    auto drawText = [&](
+        const std::string& s,
+        unsigned size,
+        sf::Vector2f p,
+        sf::Color c = sf::Color::White
+        ) {
+            if (!fontLoaded)
+                return;
+
+            sf::Text t(s, font, size);
+
+            t.setPosition(p);
+            t.setFillColor(c);
+
+            window.draw(t);
+        };
+
+    auto wasVisited = [&](int id) {
+        return std::find(
+            visited.begin(),
+            visited.end(),
+            id
+        ) != visited.end();
+        };
+
+    auto moveToVertex = [&](int targetID) {
+        if (travelling)
+            return;
+
+        const Vertex* target = getVertex(targetID);
+        if (!target || targetID == currentVertex)
+            return;
+
+        if (!edgeAllows(graph, currentVertex, targetID)) {
+            status = "No permitted street connects in that direction.";
+            return;
+        }
+
+        previousVertex = currentVertex;
+        currentVertex = targetID;
+
+        if (!wasVisited(currentVertex))
+            visited.push_back(currentVertex);
+
+        moveStart = actorPos;
+        moveEnd = screenPos(target);
+        moveTime = 0.f;
+        travelling = true;
+        faceLeft = moveEnd.x < moveStart.x;
+
+        status = "Traversing edge: " + std::to_string(previousVertex) +
+            " -> " + std::to_string(currentVertex) + ".";
+        };
+
+    auto moveInDirection = [&](int dx, int dy) {
+        if (!graph || travelling)
+            return;
+
+        const Vertex* current = getVertex(currentVertex);
+        if (!current)
+            return;
+
+        const Vertex* best = nullptr;
+        float bestScore = 1.0e30f;
+
+        for (int i = 0; i < graph->getVertexCount(); ++i) {
+            const Vertex* candidate = graph->getVertexAt(i);
+            if (!candidate || candidate->id == currentVertex)
+                continue;
+            if (!edgeAllows(graph, currentVertex, candidate->id))
+                continue;
+
+            float vx = candidate->x - current->x;
+            float vy = candidate->y - current->y;
+
+            if (dx < 0 && vx >= 0) continue;
+            if (dx > 0 && vx <= 0) continue;
+            if (dy < 0 && vy >= 0) continue;
+            if (dy > 0 && vy <= 0) continue;
+
+            float score = vx * vx + vy * vy;
+            if (score < bestScore) {
+                bestScore = score;
+                best = candidate;
             }
-
-            cout << endl;
-        }
-    }
-
-    cout << endl;
-    cout << "DIJKSTRA EVENT TEST:" << endl;
-
-    EventRecorder dijkstraEvents;
-
-    int eventDistances[10];
-    int eventPrevious[10];
-
-    bool eventSuccess = dijkstra.findShortestPaths(
-        graph,
-        0,
-        eventDistances,
-        eventPrevious,
-        &dijkstraEvents
-    );
-
-    if (eventSuccess)
-    {
-        cout << "Dijkstra event count: "
-            << dijkstraEvents.getEventCount() << endl;
-
-        for (int i = 0; i < dijkstraEvents.getEventCount(); i++)
-        {
-            const AlgorithmEvent* event =
-                dijkstraEvents.getEventAt(i);
-
-            cout << "Event " << i
-                << " | Type: " << event->type
-                << " | Vertex: " << event->vertexID
-                << " | Edge: " << event->edgeID
-                << " | From: " << event->fromID
-                << " | To: " << event->toID
-                << " | Value: " << event->value
-                << " | Auxiliary: " << event->auxiliaryValue
-                << " | " << event->message << endl;
-        }
-    }
-
-    Graph testGraph(10, 20);
-
-    testGraph.addVertex(0, "Vault", 100, 100);
-    testGraph.addVertex(1, "Bank", 300, 100);
-    testGraph.addVertex(2, "Airport", 500, 100);
-
-    testGraph.addEdge(0, 1, 4, 10, true);
-    testGraph.addEdge(0, 2, 5, 10, true);
-    testGraph.addEdge(1, 2, -2, 10, true);
-
-    BellmanFord bellmanFord;
-
-    int bfDistances[10];
-    int bfPrevious[10];
-
-    bool success = bellmanFord.findShortestPaths(testGraph, 0, bfDistances, bfPrevious);
-
-    if (success)
-    {
-        cout << endl;
-        cout << "Bellman-Ford Shortest Distances:" << endl;
-
-        for (int i = 0; i < testGraph.getVertexCount(); i++)
-        {
-            const Vertex* vertex = testGraph.getVertexAt(i);
-
-            cout << "Vertex " << vertex->id << ": ";
-
-            if (bfDistances[i] == 1000000000)
-            {
-                cout << "Unreachable";
-            }
-            else
-            {
-                cout << bfDistances[i];
-            }
-
-            cout << endl;
-        }
-    }
-
-
-    cout << endl;
-    cout << "BELLMAN-FORD EVENT TEST:" << endl;
-
-    EventRecorder bellmanFordEvents;
-
-    int eventBFDistances[10];
-    int eventBFPrevious[10];
-
-    bool eventBFSuccess = bellmanFord.findShortestPaths(
-        testGraph,
-        0,
-        eventBFDistances,
-        eventBFPrevious,
-        &bellmanFordEvents
-    );
-
-    if (eventBFSuccess)
-    {
-        cout << "Bellman-Ford event count: "
-            << bellmanFordEvents.getEventCount() << endl;
-
-        for (int i = 0; i < bellmanFordEvents.getEventCount(); i++)
-        {
-            const AlgorithmEvent* event =
-                bellmanFordEvents.getEventAt(i);
-
-            cout << "Event " << i
-                << " | Type: " << event->type
-                << " | Vertex: " << event->vertexID
-                << " | Edge: " << event->edgeID
-                << " | From: " << event->fromID
-                << " | To: " << event->toID
-                << " | Value: " << event->value
-                << " | Auxiliary: " << event->auxiliaryValue
-                << " | " << event->message << endl;
-        }
-    }
-
-
-    Graph mstGraph(10, 20);
-
-    mstGraph.addVertex(0, "Vault", 100, 100);
-    mstGraph.addVertex(1, "Bank", 300, 100);
-    mstGraph.addVertex(2, "Airport", 500, 100);
-    mstGraph.addVertex(3, "Museum", 300, 300);
-
-    mstGraph.addEdge(0, 1, 10, 10, false);
-    mstGraph.addEdge(0, 2, 6, 10, false);
-    mstGraph.addEdge(0, 3, 5, 10, false);
-    mstGraph.addEdge(1, 3, 15, 10, false);
-    mstGraph.addEdge(2, 3, 4, 10, false);
-
-    Kruskal kruskal;
-
-    Edge mstEdges[10];
-    int mstCount;
-    int totalWeight;
-
-    bool success1 = kruskal.findMST(mstGraph, mstEdges, mstCount, totalWeight);
-
-    if (success1)
-    {
-        cout << endl;
-        cout << "Kruskal Minimum Spanning Tree:" << endl;
-
-        for (int i = 0; i < mstCount; i++)
-        {
-            cout << mstEdges[i].fromID << " -> " << mstEdges[i].toID;
-            cout << " Weight: " << mstEdges[i].weight << endl;
         }
 
-        cout << "Total MST Weight: " << totalWeight << endl;
-    }
-    else
-    {
-        cout << "Graph does not have a complete Minimum Spanning Tree." << endl;
-    }
-
-    // KRUSKAL EVENT TEST
-
-    EventRecorder kruskalEvents;
-
-    Edge eventMSTEdges[10];
-    int eventMSTCount;
-    int eventMSTWeight;
-
-    bool kruskalEventSuccess = kruskal.findMST(
-        mstGraph,
-        eventMSTEdges,
-        eventMSTCount,
-        eventMSTWeight,
-        &kruskalEvents
-    );
-
-    displayEvents(kruskalEvents, "KRUSKAL");
-
-    Graph primGraph(10, 20);
-
-    primGraph.addVertex(0, "Vault", 100, 100);
-    primGraph.addVertex(1, "Bank", 300, 100);
-    primGraph.addVertex(2, "Airport", 500, 100);
-    primGraph.addVertex(3, "Museum", 300, 300);
-
-    primGraph.addEdge(0, 1, 10, 10, false);
-    primGraph.addEdge(0, 2, 6, 10, false);
-    primGraph.addEdge(0, 3, 5, 10, false);
-    primGraph.addEdge(1, 3, 15, 10, false);
-    primGraph.addEdge(2, 3, 4, 10, false);
-
-    Prim prim;
-
-    Edge primEdges[10];
-    int primCount;
-    int primTotalWeight;
-
-    bool primSuccess = prim.findMST(primGraph, 0, primEdges, primCount, primTotalWeight);
-
-    if (primSuccess)
-    {
-        cout << endl;
-        cout << "Prim Minimum Spanning Tree:" << endl;
-
-        for (int i = 0; i < primCount; i++)
-        {
-            cout << primEdges[i].fromID << " -> " << primEdges[i].toID;
-            cout << " Weight: " << primEdges[i].weight << endl;
-        }
-
-        cout << "Total MST Weight: " << primTotalWeight << endl;
-    }
-    else
-    {
-        cout << "Graph does not have a complete Minimum Spanning Tree." << endl;
-    }
-
-    // PRIM EVENT TEST
-
-    EventRecorder primEvents;
-
-    Edge eventPrimEdges[10];
-    int eventPrimCount;
-    int eventPrimWeight;
-
-    bool primEventSuccess = prim.findMST(
-        primGraph,
-        0,
-        eventPrimEdges,
-        eventPrimCount,
-        eventPrimWeight,
-        &primEvents
-    );
-
-    displayEvents(primEvents, "PRIM");
-
-
-    Graph topoGraph(10, 20);
-
-    topoGraph.addVertex(0, "Plan", 100, 100);
-    topoGraph.addVertex(1, "Disable Alarm", 300, 100);
-    topoGraph.addVertex(2, "Enter Vault", 500, 100);
-    topoGraph.addVertex(3, "Escape", 700, 100);
-    topoGraph.addVertex(4, "Collect Tools", 100, 300);
-
-    topoGraph.addEdge(0, 1, 1, 10, true);
-    topoGraph.addEdge(1, 2, 1, 10, true);
-    topoGraph.addEdge(2, 3, 1, 10, true);
-    topoGraph.addEdge(4, 2, 1, 10, true);
-
-    TopologicalSort topo;
-
-    int ordering[10];
-    int orderingCount;
-
-    bool success2 = topo.kahnSort(topoGraph, ordering, orderingCount);
-
-    if (success2)
-    {
-        cout << endl;
-        cout << "Topological Ordering:" << endl;
-
-        for (int i = 0; i < orderingCount; i++)
-        {
-            const Vertex* vertex = topoGraph.getVertexAt(topoGraph.getVertexIndexByID(ordering[i]));
-
-            cout << vertex->name << endl;
-        }
-    }
-    else
-    {
-        cout << "Graph contains a cycle. Topological sorting is not possible." << endl;
-    }
-
-    // TOPOLOGICAL SORT EVENT TEST
-
-    EventRecorder topoEvents;
-
-    int eventOrdering[10];
-    int eventOrderingCount;
-
-    bool topoEventSuccess = topo.kahnSort(
-        topoGraph,
-        eventOrdering,
-        eventOrderingCount,
-        &topoEvents
-    );
-
-    displayEvents(topoEvents, "TOPOLOGICAL SORT");
-
-    Graph bipartiteGraph(10, 20);
-
-    bipartiteGraph.addVertex(0, "Vault", 100, 100);
-    bipartiteGraph.addVertex(1, "Bank", 300, 100);
-    bipartiteGraph.addVertex(2, "Airport", 500, 100);
-    bipartiteGraph.addVertex(3, "Museum", 300, 300);
-
-    bipartiteGraph.addEdge(0, 1, 1, 10, false);
-    bipartiteGraph.addEdge(0, 3, 1, 10, false);
-    bipartiteGraph.addEdge(2, 1, 1, 10, false);
-    bipartiteGraph.addEdge(2, 3, 1, 10, false);
-
-    Bipartite bipartite;
-
-    int colours[10];
-
-    bool isBipartite = bipartite.checkBipartite(bipartiteGraph, colours);
-
-    if (isBipartite)
-    {
-        cout << endl;
-        cout << "Graph is Bipartite." << endl;
-
-        for (int i = 0; i < bipartiteGraph.getVertexCount(); i++)
-        {
-            const Vertex* vertex = bipartiteGraph.getVertexAt(i);
-
-            cout << vertex->name << " - Group " << colours[i] << endl;
-        }
-    }
-    else
-    {
-        cout << "Graph is NOT Bipartite." << endl;
-    }
-
-    // BIPARTITE EVENT TEST
-
-    EventRecorder bipartiteEvents;
-
-    int eventColours[10];
-
-    bool bipartiteEventSuccess = bipartite.checkBipartite(
-        bipartiteGraph,
-        eventColours,
-        &bipartiteEvents
-    );
-
-    displayEvents(bipartiteEvents, "BIPARTITE");
-
-    Graph criticalGraph(10, 20);
-
-    criticalGraph.addVertex(0, "Vault", 100, 100);
-    criticalGraph.addVertex(1, "Bank", 300, 100);
-    criticalGraph.addVertex(2, "Airport", 500, 100);
-    criticalGraph.addVertex(3, "Museum", 300, 300);
-    criticalGraph.addVertex(4, "Hotel", 500, 300);
-
-    // Triangle: 0, 1, 2
-
-    criticalGraph.addEdge(0, 1, 5, 10, false);
-    criticalGraph.addEdge(1, 2, 7, 10, false);
-    criticalGraph.addEdge(2, 0, 4, 10, false);
-
-    // Chain connected to the triangle
-
-    criticalGraph.addEdge(1, 3, 3, 10, false);
-    criticalGraph.addEdge(3, 4, 6, 10, false);
-
-    CriticalPoints criticalPoints;
-
-    Edge bridges[20];
-    int bridgeCount;
-
-    int articulationPoints[10];
-    int articulationCount;
-
-    bool success4 = criticalPoints.findCriticalPoints(
-        criticalGraph, bridges, bridgeCount,
-        articulationPoints, articulationCount
-    );
-
-    if (success4)
-    {
-        cout << endl;
-        cout << "Bridges:" << endl;
-
-        for (int i = 0; i < bridgeCount; i++)
-        {
-            cout << bridges[i].fromID << " -> " << bridges[i].toID;
-            cout << " Weight: " << bridges[i].weight << endl;
-        }
-
-        cout << endl;
-        cout << "Articulation Points:" << endl;
-
-        for (int i = 0; i < articulationCount; i++)
-        {
-            cout << articulationPoints[i] << endl;
-        }
-    }
-
-    // CRITICAL POINTS EVENT TEST
-
-    EventRecorder criticalEvents;
-
-    Edge eventBridges[20];
-    int eventBridgeCount;
-
-    int eventArticulationPoints[10];
-    int eventArticulationCount;
-
-    bool criticalEventSuccess = criticalPoints.findCriticalPoints(
-        criticalGraph,
-        eventBridges,
-        eventBridgeCount,
-        eventArticulationPoints,
-        eventArticulationCount,
-        &criticalEvents
-    );
-
-    displayEvents(criticalEvents, "CRITICAL POINTS");
-
-    Graph flowGraph(10, 20);
-
-    flowGraph.addVertex(0, "Vault", 100, 100);
-    flowGraph.addVertex(1, "Bank", 300, 100);
-    flowGraph.addVertex(2, "Airport", 500, 100);
-    flowGraph.addVertex(3, "Museum", 300, 300);
-    flowGraph.addVertex(4, "Hotel", 500, 300);
-    flowGraph.addVertex(5, "Escape", 700, 200);
-
-    flowGraph.addEdge(0, 1, 0, 16, true);
-    flowGraph.addEdge(0, 2, 0, 13, true);
-    flowGraph.addEdge(1, 2, 0, 10, true);
-    flowGraph.addEdge(2, 1, 0, 4, true);
-    flowGraph.addEdge(1, 3, 0, 12, true);
-    flowGraph.addEdge(3, 2, 0, 9, true);
-    flowGraph.addEdge(2, 4, 0, 14, true);
-    flowGraph.addEdge(4, 3, 0, 7, true);
-    flowGraph.addEdge(3, 5, 0, 20, true);
-    flowGraph.addEdge(4, 5, 0, 4, true);
-
-    EdmondsKarp edmondsKarp;
-
-
-    int maxFlow;
-    Edge minCutEdges[20];
-    int minCutCount;
-
-    // Stores the final flow on each original edge.
-    int edgeFlows[20];
-
-    bool flowSuccess = edmondsKarp.findMaxFlow(
-        flowGraph,
-        0,
-        5,
-        maxFlow,
-        minCutEdges,
-        minCutCount,
-        edgeFlows
-    );
-
-    if (flowSuccess)
-    {
-        cout << endl;
-        cout << "Maximum Flow: " << maxFlow << endl;
-
-        // Display flow on every original edge.
-
-        cout << endl;
-        cout << "Flow on Original Edges:" << endl;
-
-        for (int i = 0; i < flowGraph.getEdgeCount(); i++)
-        {
-            const Edge* edge = flowGraph.getEdgeAt(i);
-
-            cout << "Edge ID " << edge->id
-                << " (" << edge->fromID << " -> " << edge->toID << ")"
-                << ": " << edgeFlows[i]
-                << " / " << edge->capacity << endl;
-        }
-
-        // Display minimum cut edges.
-
-        cout << endl;
-        cout << "Minimum Cut Edges:" << endl;
-
-        int cutCapacity = 0;
-
-        for (int i = 0; i < minCutCount; i++)
-        {
-            cout << minCutEdges[i].fromID << " -> "
-                << minCutEdges[i].toID;
-
-            cout << " Capacity: "
-                << minCutEdges[i].capacity << endl;
-
-            cutCapacity += minCutEdges[i].capacity;
-        }
-
-        cout << "Minimum Cut Capacity: " << cutCapacity << endl;
-    }
-    else
-    {
-        cout << "Invalid graph or source/destination." << endl;
-    }
-
-    // EDMONDS-KARP EVENT TEST
-
-    EventRecorder flowEvents;
-
-    int eventMaxFlow;
-    Edge eventMinCutEdges[20];
-    int eventMinCutCount;
-    int eventEdgeFlows[20];
-
-    bool flowEventSuccess = edmondsKarp.findMaxFlow(
-        flowGraph,
-        0,
-        5,
-        eventMaxFlow,
-        eventMinCutEdges,
-        eventMinCutCount,
-        eventEdgeFlows,
-        &flowEvents
-    );
-
-    displayEvents(flowEvents, "EDMONDS-KARP");
-    
-    cout << endl;
-    cout << "========== PHASE 1: EDGE CASE TESTS ==========" << endl;
-
-    // TEST 1: Dijkstra with a negative edge.
-
-    cout << endl << "TEST 1: Dijkstra with negative weight" << endl;
-
-    Graph negativeDijkstraGraph(5, 10);
-
-    negativeDijkstraGraph.addVertex(0, "A", 100, 100);
-    negativeDijkstraGraph.addVertex(1, "B", 200, 100);
-    negativeDijkstraGraph.addEdge(0, 1, -5, 10, true);
-
-    int testDistances[10];
-    int testPrevious[10];
-
-    bool testDijkstra = dijkstra.findShortestPaths(
-        negativeDijkstraGraph, 0, testDistances, testPrevious
-    );
-
-    cout << "Expected: Rejected" << endl;
-    cout << "Actual: " << (testDijkstra ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 2: Dijkstra with an invalid starting vertex.
-
-    cout << endl << "TEST 2: Dijkstra with invalid start vertex" << endl;
-
-    bool invalidStart = dijkstra.findShortestPaths(
-        negativeDijkstraGraph, 99, testDistances, testPrevious
-    );
-
-    cout << "Expected: Rejected" << endl;
-    cout << "Actual: " << (invalidStart ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 3: Bellman-Ford with a reachable negative cycle.
-
-    cout << endl << "TEST 3: Bellman-Ford negative cycle" << endl;
-
-    Graph negativeCycleGraph(5, 10);
-
-    negativeCycleGraph.addVertex(0, "A", 100, 100);
-    negativeCycleGraph.addVertex(1, "B", 200, 100);
-    negativeCycleGraph.addVertex(2, "C", 300, 100);
-
-    negativeCycleGraph.addEdge(0, 1, 1, 10, true);
-    negativeCycleGraph.addEdge(1, 2, -2, 10, true);
-    negativeCycleGraph.addEdge(2, 0, 0, 10, true);
-
-    bool testBellmanFord = bellmanFord.findShortestPaths(
-        negativeCycleGraph, 0, bfDistances, bfPrevious
-    );
-
-    cout << "Expected: Rejected (negative cycle)" << endl;
-    cout << "Actual: " << (testBellmanFord ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 4: Kruskal with a disconnected graph.
-
-    cout << endl << "TEST 4: Kruskal with disconnected graph" << endl;
-
-    Graph disconnectedMSTGraph(5, 10);
-
-    disconnectedMSTGraph.addVertex(0, "A", 100, 100);
-    disconnectedMSTGraph.addVertex(1, "B", 200, 100);
-    disconnectedMSTGraph.addVertex(2, "C", 300, 100);
-    disconnectedMSTGraph.addVertex(3, "D", 400, 100);
-
-    disconnectedMSTGraph.addEdge(0, 1, 5, 10, false);
-    disconnectedMSTGraph.addEdge(2, 3, 7, 10, false);
-
-    Edge testMSTEdges[10];
-    int testMSTCount;
-    int testMSTWeight;
-
-    bool testKruskal = kruskal.findMST(
-        disconnectedMSTGraph, testMSTEdges, testMSTCount, testMSTWeight
-    );
-
-    cout << "Expected: Rejected (no complete MST)" << endl;
-    cout << "Actual: " << (testKruskal ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 5: Prim with a disconnected graph.
-
-    cout << endl << "TEST 5: Prim with disconnected graph" << endl;
-
-    bool testPrim = prim.findMST(
-        disconnectedMSTGraph, 0, testMSTEdges, testMSTCount, testMSTWeight
-    );
-
-    cout << "Expected: Rejected (no complete MST)" << endl;
-    cout << "Actual: " << (testPrim ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 6: Topological Sort with a directed cycle.
-
-    cout << endl << "TEST 6: Topological Sort with directed cycle" << endl;
-
-    Graph cyclicTopoGraph(5, 10);
-
-    cyclicTopoGraph.addVertex(0, "A", 100, 100);
-    cyclicTopoGraph.addVertex(1, "B", 200, 100);
-    cyclicTopoGraph.addVertex(2, "C", 300, 100);
-
-    cyclicTopoGraph.addEdge(0, 1, 1, 10, true);
-    cyclicTopoGraph.addEdge(1, 2, 1, 10, true);
-    cyclicTopoGraph.addEdge(2, 0, 1, 10, true);
-
-    int testOrdering[10];
-    int testOrderingCount;
-
-    bool testTopo = topo.kahnSort(
-        cyclicTopoGraph, testOrdering, testOrderingCount
-    );
-
-    cout << "Expected: Rejected (cycle)" << endl;
-    cout << "Actual: " << (testTopo ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 7: Bipartite checking with a triangle.
-
-    cout << endl << "TEST 7: Bipartite checking with triangle" << endl;
-
-    Graph triangleGraph(5, 10);
-
-    triangleGraph.addVertex(0, "A", 100, 100);
-    triangleGraph.addVertex(1, "B", 200, 100);
-    triangleGraph.addVertex(2, "C", 300, 100);
-
-    triangleGraph.addEdge(0, 1, 1, 10, false);
-    triangleGraph.addEdge(1, 2, 1, 10, false);
-    triangleGraph.addEdge(2, 0, 1, 10, false);
-
-    int testColours[10];
-
-    bool testBipartite = bipartite.checkBipartite(
-        triangleGraph, testColours
-    );
-
-    cout << "Expected: Not Bipartite" << endl;
-    cout << "Actual: " << (testBipartite ? "Bipartite" : "Not Bipartite") << endl;
-
-
-    // TEST 8: Critical Points with a directed edge.
-
-    cout << endl << "TEST 8: Critical Points with directed graph" << endl;
-
-    Graph directedCriticalGraph(5, 10);
-
-    directedCriticalGraph.addVertex(0, "A", 100, 100);
-    directedCriticalGraph.addVertex(1, "B", 200, 100);
-
-    directedCriticalGraph.addEdge(0, 1, 5, 10, true);
-
-    Edge testBridges[10];
-    int testBridgeCount;
-
-    int testArticulationPoints[10];
-    int testArticulationCount;
-
-    bool testCritical = criticalPoints.findCriticalPoints(
-        directedCriticalGraph,
-        testBridges, testBridgeCount,
-        testArticulationPoints, testArticulationCount
-    );
-
-    cout << "Expected: Rejected" << endl;
-    cout << "Actual: " << (testCritical ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 9: Edmonds-Karp with an undirected edge.
-
-    cout << endl << "TEST 9: Edmonds-Karp with undirected graph" << endl;
-
-    Graph undirectedFlowGraph(5, 10);
-
-    undirectedFlowGraph.addVertex(0, "Source", 100, 100);
-    undirectedFlowGraph.addVertex(1, "Sink", 200, 100);
-
-    undirectedFlowGraph.addEdge(0, 1, 0, 10, false);
-
-    int testMaxFlow;
-    Edge testCutEdges[10];
-    int testCutCount;
-
-    bool testFlow = edmondsKarp.findMaxFlow(
-        undirectedFlowGraph, 0, 1,
-        testMaxFlow, testCutEdges, testCutCount
-    );
-
-    cout << "Expected: Rejected" << endl;
-    cout << "Actual: " << (testFlow ? "Accepted" : "Rejected") << endl;
-
-
-    // TEST 10: Edmonds-Karp with disconnected source and sink.
-
-    cout << endl << "TEST 10: Edmonds-Karp with no connecting path" << endl;
-
-    Graph disconnectedFlowGraph(5, 10);
-
-    disconnectedFlowGraph.addVertex(0, "Source", 100, 100);
-    disconnectedFlowGraph.addVertex(1, "Middle", 200, 100);
-    disconnectedFlowGraph.addVertex(2, "Sink", 300, 100);
-
-    disconnectedFlowGraph.addEdge(0, 1, 0, 10, true);
-
-    bool noPathFlow = edmondsKarp.findMaxFlow(
-        disconnectedFlowGraph, 0, 2,
-        testMaxFlow, testCutEdges, testCutCount
-    );
-
-    cout << "Expected: Accepted with maximum flow 0" << endl;
-    cout << "Actual: "
-        << (noPathFlow ? "Accepted" : "Rejected")
-        << ", Maximum Flow: " << testMaxFlow << endl;
-
-    cout << endl << "========== EDGE CASE TESTS FINISHED ==========" << endl;
-
-
-    cout << endl;
-    cout << "TEST 11: Edmonds-Karp with Parallel Edges" << endl;
-
-    Graph parallelGraph(5, 10);
-
-    parallelGraph.addVertex(0, "Source", 100, 100);
-    parallelGraph.addVertex(1, "Middle", 300, 100);
-    parallelGraph.addVertex(2, "Sink", 500, 100);
-
-    parallelGraph.addEdge(0, 1, 0, 3, true);
-    parallelGraph.addEdge(0, 1, 0, 4, true);
-    parallelGraph.addEdge(1, 2, 0, 7, true);
-
-    EdmondsKarp parallelEK;
-
-    int parallelMaxFlow;
-    int parallelMinCutCount;
-    Edge parallelMinCutEdges[10];
-    int parallelEdgeFlows[10];
-
-    bool parallelSuccess = parallelEK.findMaxFlow(
-        parallelGraph, 0, 2,
-        parallelMaxFlow,
-        parallelMinCutEdges,
-        parallelMinCutCount,
-        parallelEdgeFlows
-    );
-
-    if (parallelSuccess)
-    {
-        cout << "Maximum Flow: " << parallelMaxFlow << endl;
-
-        for (int i = 0; i < parallelGraph.getEdgeCount(); i++)
-        {
-            const Edge* edge = parallelGraph.getEdgeAt(i);
-
-            cout << "Edge " << edge->id << ": "
-                << parallelEdgeFlows[i] << " / "
-                << edge->capacity << endl;
-        }
-
-        cout << "Expected Maximum Flow: 7" << endl;
-    }
-    else
-    {
-        cout << "Test failed!" << endl;
-    }
-
-    cout << endl;
-    cout << "TEST 12: Edmonds-Karp with Opposite-Direction Edges" << endl;
-
-    Graph oppositeGraph(5, 10);
-
-    oppositeGraph.addVertex(0, "Source", 100, 100);
-    oppositeGraph.addVertex(1, "Middle", 300, 100);
-    oppositeGraph.addVertex(2, "Sink", 500, 100);
-
-    oppositeGraph.addEdge(0, 1, 0, 5, true);
-    oppositeGraph.addEdge(1, 0, 0, 9, true);
-    oppositeGraph.addEdge(1, 2, 0, 5, true);
-
-    EdmondsKarp oppositeEK;
-
-    int oppositeMaxFlow;
-    int oppositeMinCutCount;
-    Edge oppositeMinCutEdges[10];
-    int oppositeEdgeFlows[10];
-
-    bool oppositeSuccess = oppositeEK.findMaxFlow(
-        oppositeGraph, 0, 2,
-        oppositeMaxFlow,
-        oppositeMinCutEdges,
-        oppositeMinCutCount,
-        oppositeEdgeFlows
-    );
-
-    if (oppositeSuccess)
-    {
-        cout << "Maximum Flow: " << oppositeMaxFlow << endl;
-
-        for (int i = 0; i < oppositeGraph.getEdgeCount(); i++)
-        {
-            const Edge* edge = oppositeGraph.getEdgeAt(i);
-
-            cout << "Edge " << edge->id << ": "
-                << oppositeEdgeFlows[i] << " / "
-                << edge->capacity << endl;
-        }
-
-        cout << "Expected Maximum Flow: 5" << endl;
-    }
-    else
-    {
-        cout << "Test failed!" << endl;
-    }
-
-    MinHeap heap(10);
-
-    heap.insert(10, 0);
-    heap.insert(4, 1);
-    heap.insert(7, 2);
-    heap.insert(2, 3);
-
-    HeapNode result;
-
-    cout << endl << "MIN HEAP TEST:" << endl;
-
-    while (heap.extractMin(result))
-    {
-        cout << result.vertexIndex
-            << " Priority: " << result.priority << endl;
-    }
-
-
-    cout << endl << "========== MIN HEAP EDGE CASE TESTS ==========" << endl;
-
-    MinHeap emptyHeap(2);
-    HeapNode emptyResult;
-
-    bool emptyExtractResult = emptyHeap.extractMin(emptyResult);
-    cout << "Empty extraction: "
-        << (emptyExtractResult ? "FAILED" : "PASSED") << endl;
-
-    MinHeap expansionHeap(2);
-    expansionHeap.insert(9, 0);
-    expansionHeap.insert(3, 1);
-    expansionHeap.insert(7, 2);
-    expansionHeap.insert(1, 3);
-    expansionHeap.insert(5, 4);
-
-    bool expansionOrderCorrect = true;
-    int previousPriority = -1000000000;
-    int expansionExtractedCount = 0;
-
-    while (expansionHeap.extractMin(emptyResult))
-    {
-        if (emptyResult.priority < previousPriority)
-            expansionOrderCorrect = false;
-
-        previousPriority = emptyResult.priority;
-        expansionExtractedCount++;
-    }
-
-    if (expansionExtractedCount != 5)
-        expansionOrderCorrect = false;
-
-    cout << "Capacity expansion and extraction order: "
-        << (expansionOrderCorrect ? "PASSED" : "FAILED") << endl;
-
-    MinHeap equalPriorityHeap(2);
-    equalPriorityHeap.insert(4, 10);
-    equalPriorityHeap.insert(4, 11);
-    equalPriorityHeap.insert(4, 12);
-
-    bool equalPrioritiesCorrect = true;
-    int equalPriorityCount = 0;
-
-    while (equalPriorityHeap.extractMin(emptyResult))
-    {
-        if (emptyResult.priority != 4)
-            equalPrioritiesCorrect = false;
-
-        equalPriorityCount++;
-    }
-
-    if (equalPriorityCount != 3)
-        equalPrioritiesCorrect = false;
-
-    cout << "Equal priority values: "
-        << (equalPrioritiesCorrect ? "PASSED" : "FAILED") << endl;
-
-    MinHeap reusableHeap(3);
-    reusableHeap.insert(8, 0);
-    reusableHeap.insert(2, 1);
-    reusableHeap.clear();
-
-    bool clearWorked = reusableHeap.isEmpty() &&
-        reusableHeap.getSize() == 0;
-
-    reusableHeap.insert(6, 2);
-
-    bool reuseWorked =
-        reusableHeap.extractMin(emptyResult) &&
-        emptyResult.priority == 6 &&
-        reusableHeap.isEmpty();
-
-    cout << "Clear and reuse: "
-        << ((clearWorked && reuseWorked) ? "PASSED" : "FAILED") << endl;
-
-
-    cout << endl << "========== LEVEL MANAGER TESTS ==========" << endl;
-
-    LevelManager levelManager;
-
-    cout << "Total missions: " << levelManager.getMissionCount() << endl;
-
-    bool allMissionsLoaded = true;
-
-    for (int missionID = 1; missionID <= levelManager.getMissionCount(); missionID++)
-    {
-        bool loaded = levelManager.loadMission(missionID);
-        const MissionInfo* missionInfo = levelManager.getMissionInfo(missionID);
-
-        if (!loaded || missionInfo == nullptr ||
-            levelManager.getCurrentGraph() == nullptr)
-        {
-            allMissionsLoaded = false;
-            cout << "Mission " << missionID << ": FAILED" << endl;
-        }
+        if (best)
+            moveToVertex(best->id);
         else
-        {
-            cout << "Mission " << missionID << ": "
-                << missionInfo->title
-                << " | Vertices: "
-                << levelManager.getCurrentGraph()->getVertexCount()
-                << " | Edges: "
-                << levelManager.getCurrentGraph()->getEdgeCount()
-                << " | PASSED" << endl;
+            status = "No connected district in that direction.";
+        };
+
+    resetMission();
+
+    sf::Clock clock;
+
+    while (window.isOpen()) {
+        float dt = std::min(
+            clock.restart().asSeconds(),
+            .04f
+        );
+
+        sf::Event event;
+
+        while (window.pollEvent(event)) {
+            if (event.type == sf::Event::Closed)
+                window.close();
+
+            if (event.type == sf::Event::KeyPressed) {
+                if (event.key.code == sf::Keyboard::Escape)
+                    window.close();
+
+                if (event.key.code == sf::Keyboard::R)
+                    resetMission();
+
+                if (event.key.code == sf::Keyboard::Up ||
+                    event.key.code == sf::Keyboard::W)
+                    moveInDirection(0, -1);
+
+                if (event.key.code == sf::Keyboard::Down ||
+                    event.key.code == sf::Keyboard::S)
+                    moveInDirection(0, 1);
+
+                if (event.key.code == sf::Keyboard::Left ||
+                    event.key.code == sf::Keyboard::A)
+                    moveInDirection(-1, 0);
+
+                if (event.key.code == sf::Keyboard::Right ||
+                    event.key.code == sf::Keyboard::D)
+                    moveInDirection(1, 0);
+
+                if (event.key.code == sf::Keyboard::PageDown &&
+                    mission < levels.getMissionCount()) {
+                    ++mission;
+                    resetMission();
+                }
+
+                if (event.key.code == sf::Keyboard::PageUp && mission > 1) {
+                    --mission;
+                    resetMission();
+                }
+
+                if (event.key.code >= sf::Keyboard::Num1 &&
+                    event.key.code <= sf::Keyboard::Num9) {
+
+                    int n =
+                        int(event.key.code) -
+                        int(sf::Keyboard::Num1) + 1;
+
+                    if (n <= levels.getMissionCount()) {
+                        mission = n;
+                        resetMission();
+                    }
+                }
+
+                if (event.key.code == sf::Keyboard::Num0 &&
+                    levels.getMissionCount() >= 10) {
+
+                    mission = 10;
+                    resetMission();
+                }
+            }
+
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left &&
+                !travelling) {
+
+                sf::Vector2f mouse(
+                    (float)event.mouseButton.x,
+                    (float)event.mouseButton.y
+                );
+
+                for (int i = 0;
+                    graph && i < graph->getVertexCount();
+                    ++i) {
+
+                    const Vertex* v = graph->getVertexAt(i);
+
+                    if (!v)
+                        continue;
+
+                    sf::Vector2f p = screenPos(v);
+
+                    if (distance(mouse, p) <= NODE_RADIUS + 8.f) {
+
+                        if (v->id == currentVertex) {
+                            status =
+                                "You are already at this district.";
+                            break;
+                        }
+
+                        if (!edgeAllows(
+                            graph,
+                            currentVertex,
+                            v->id
+                        )) {
+                            status =
+                                "No permitted street connects these districts. Follow the graph edges.";
+                            break;
+                        }
+
+                        moveToVertex(v->id);
+
+                        break;
+                    }
+                }
+            }
         }
-    }
 
-    cout << "All ten missions load: "
-        << (allMissionsLoaded ? "PASSED" : "FAILED") << endl;
-
-    bool invalidMissionRejected = !levelManager.loadMission(0) &&
-        !levelManager.loadMission(11);
-
-    cout << "Invalid mission IDs rejected: "
-        << (invalidMissionRejected ? "PASSED" : "FAILED") << endl;
-
-    bool restartWorked = levelManager.loadMission(3);
-
-    if (restartWorked)
-    {
-        int verticesBeforeRestart =
-            levelManager.getCurrentGraph()->getVertexCount();
-
-        levelManager.restartMission();
-
-        restartWorked = levelManager.isMissionLoaded() &&
-            levelManager.getCurrentMissionID() == 3 &&
-            levelManager.getCurrentGraph()->getVertexCount() ==
-                verticesBeforeRestart;
-    }
-
-    cout << "Mission restart: "
-        << (restartWorked ? "PASSED" : "FAILED") << endl;
-
-
-    // =====================================================
-    // VALIDATOR TESTS
-    // =====================================================
-
-    cout << endl << "========== VALIDATOR TESTS ==========" << endl;
-
-    Validator validator;
-    int validatorPassed = 0;
-    int validatorTotal = 0;
-
-    LevelManager validatorLevels;
-
-    // TEST 1: Traversal structure and parent-edge validation.
-    cout << endl << "TEST 1: Traversal Validation" << endl;
-
-    validatorLevels.loadMission(1);
-    const Graph* traversalTestGraph = validatorLevels.getCurrentGraph();
-
-    int traversalOrder[5] = { 0, 3, 2, 1, 4 };
-    int traversalParents[5] = { -1, 0, 0, 0, 1 };
-
-    bool validTraversal = validator.validateTraversal(
-        *traversalTestGraph, 0, traversalOrder, 5, traversalParents
-    );
-
-    showValidatorTest(
-        "Valid traversal with real parent edges",
-        validTraversal, true, validatorPassed, validatorTotal
-    );
-
-    int invalidTraversalOrder[5] = { 0, 3, 2, 1, 1 };
-
-    bool invalidTraversal = validator.validateTraversal(
-        *traversalTestGraph, 0, invalidTraversalOrder, 5, traversalParents
-    );
-
-    showValidatorTest(
-        "Traversal containing duplicate vertex",
-        invalidTraversal, false, validatorPassed, validatorTotal
-    );
-
-    int invalidTraversalParents[5] = { -1, 4, 0, 0, 1 };
-
-    bool invalidParentTraversal = validator.validateTraversal(
-        *traversalTestGraph, 0, traversalOrder, 5, invalidTraversalParents
-    );
-
-    showValidatorTest(
-        "Traversal with invalid parent edge",
-        invalidParentTraversal, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 2: Shortest paths.
-    cout << endl << "TEST 2: Shortest Path Validation" << endl;
-
-    validatorLevels.loadMission(3);
-    const Graph* shortestTestGraph = validatorLevels.getCurrentGraph();
-
-    int correctDistances[5] = { 0, 4, 7, 8, 10 };
-    int correctPrevious[5] = { -1, 0, 0, 1, 3 };
-
-    bool validShortestPaths = validator.validateShortestPaths(
-        *shortestTestGraph, 0, correctDistances, correctPrevious
-    );
-
-    showValidatorTest(
-        "Correct shortest distances and predecessors",
-        validShortestPaths, true, validatorPassed, validatorTotal
-    );
-
-    int incorrectDistances[5] = { 0, 4, 7, 8, 15 };
-
-    bool invalidShortestPaths = validator.validateShortestPaths(
-        *shortestTestGraph, 0, incorrectDistances, correctPrevious
-    );
-
-    showValidatorTest(
-        "Incorrect shortest distance",
-        invalidShortestPaths, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 3: Minimum spanning tree.
-    cout << endl << "TEST 3: MST Validation" << endl;
-
-    validatorLevels.loadMission(5);
-    const Graph* mstTestGraph = validatorLevels.getCurrentGraph();
-
-    Edge validMSTEdges[4];
-    validMSTEdges[0] = *mstTestGraph->getEdgeAt(5);
-    validMSTEdges[1] = *mstTestGraph->getEdgeAt(1);
-    validMSTEdges[2] = *mstTestGraph->getEdgeAt(7);
-    validMSTEdges[3] = *mstTestGraph->getEdgeAt(3);
-
-    bool validMST = validator.validateMST(
-        *mstTestGraph, validMSTEdges, 4, 22, 22
-    );
-
-    showValidatorTest(
-        "Correct MST with total weight 22",
-        validMST, true, validatorPassed, validatorTotal
-    );
-
-    Edge invalidMSTEdges[4];
-    for (int i = 0; i < 4; i++)
-        invalidMSTEdges[i] = validMSTEdges[i];
-
-    // Replacing one selected edge with edge 0 creates a cycle
-    // and leaves one vertex disconnected.
-    invalidMSTEdges[3] = *mstTestGraph->getEdgeAt(0);
-
-    bool invalidMST = validator.validateMST(
-        *mstTestGraph, invalidMSTEdges, 4, 22, 22
-    );
-
-    showValidatorTest(
-        "MST with invalid cycle/disconnected structure",
-        invalidMST, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 4: Topological ordering.
-    cout << endl << "TEST 4: Topological Order Validation" << endl;
-
-    validatorLevels.loadMission(7);
-    const Graph* topoTestGraph = validatorLevels.getCurrentGraph();
-
-    int validTopoOrder[5] = { 0, 1, 2, 3, 4 };
-    int invalidTopoOrder[5] = { 0, 3, 1, 2, 4 };
-
-    bool validTopo = validator.validateTopologicalOrder(
-        *topoTestGraph, validTopoOrder, 5
-    );
-
-    showValidatorTest(
-        "Valid topological ordering",
-        validTopo, true, validatorPassed, validatorTotal
-    );
-
-    bool invalidTopo = validator.validateTopologicalOrder(
-        *topoTestGraph, invalidTopoOrder, 5
-    );
-
-    showValidatorTest(
-        "Ordering violating directed prerequisites",
-        invalidTopo, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 5: Bipartite colours.
-    cout << endl << "TEST 5: Bipartite Colour Validation" << endl;
-
-    validatorLevels.loadMission(8);
-    const Graph* bipartiteTestGraph = validatorLevels.getCurrentGraph();
-
-    int validColours[4] = { 0, 1, 0, 1 };
-    int invalidColours[4] = { 0, 0, 0, 1 };
-
-    bool validColouring = validator.validateBipartiteColours(
-        *bipartiteTestGraph, validColours
-    );
-
-    showValidatorTest(
-        "Correct two-colouring",
-        validColouring, true, validatorPassed, validatorTotal
-    );
-
-    bool invalidColouring = validator.validateBipartiteColours(
-        *bipartiteTestGraph, invalidColours
-    );
-
-    showValidatorTest(
-        "Adjacent vertices with same colour",
-        invalidColouring, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 6: Bridges and articulation points.
-    cout << endl << "TEST 6: Critical Points Validation" << endl;
-
-    validatorLevels.loadMission(9);
-    const Graph* criticalTestGraph = validatorLevels.getCurrentGraph();
-
-    Edge validBridgeEdges[2];
-    validBridgeEdges[0] = *criticalTestGraph->getEdgeAt(3);
-    validBridgeEdges[1] = *criticalTestGraph->getEdgeAt(4);
-
-    int validArticulationPoints[2] = { 1, 3 };
-
-    bool validCriticalPoints = validator.validateCriticalPoints(
-        *criticalTestGraph,
-        validBridgeEdges,
-        2,
-        validArticulationPoints,
-        2
-    );
-
-    showValidatorTest(
-        "Correct bridges and articulation points",
-        validCriticalPoints, true, validatorPassed, validatorTotal
-    );
-
-    int incompleteArticulationPoints[1] = { 1 };
-
-    bool invalidCriticalPoints = validator.validateCriticalPoints(
-        *criticalTestGraph,
-        validBridgeEdges,
-        2,
-        incompleteArticulationPoints,
-        1
-    );
-
-    showValidatorTest(
-        "Missing articulation point",
-        invalidCriticalPoints, false, validatorPassed, validatorTotal
-    );
-
-
-    // TEST 7: Maximum flow and minimum cut.
-    cout << endl << "TEST 7: Maximum Flow Validation" << endl;
-
-    validatorLevels.loadMission(10);
-    const Graph* flowTestGraph = validatorLevels.getCurrentGraph();
-
-    EdmondsKarp validatorEdmondsKarp;
-
-    int validatedMaxFlow = 0;
-    int validatedMinCutCount = 0;
-    Edge validatedMinCutEdges[12];
-    int validatedEdgeFlows[12];
-
-    bool maximumFlowCalculated = validatorEdmondsKarp.findMaxFlow(
-        *flowTestGraph,
-        0,
-        5,
-        validatedMaxFlow,
-        validatedMinCutEdges,
-        validatedMinCutCount,
-        validatedEdgeFlows
-    );
-
-    bool validMaximumFlow = false;
-
-    if (maximumFlowCalculated)
-    {
-        validMaximumFlow = validator.validateMaxFlow(
-            *flowTestGraph,
-            0,
-            5,
-            validatedMaxFlow,
-            validatedEdgeFlows,
-            validatedMinCutEdges,
-            validatedMinCutCount
+        if (travelling) {
+            moveTime += dt;
+
+            float t = std::min(
+                1.f,
+                moveTime / moveDuration
+            );
+
+            t = t * t * (3.f - 2.f * t);
+
+            actorPos =
+                moveStart + (moveEnd - moveStart) * t;
+
+            animTime += dt;
+
+            if (animTime >= .095f) {
+                animTime = 0.f;
+                walkFrame = (walkFrame + 1) % 6;
+            }
+
+            if (moveTime >= moveDuration) {
+                travelling = false;
+                actorPos = moveEnd;
+
+                status =
+                    "Arrived at district " +
+                    std::to_string(currentVertex) +
+                    ". Choose the next legal edge.";
+            }
+        }
+        else {
+            animTime += dt;
+
+            if (animTime >= .22f) {
+                animTime = 0.f;
+                idleFrame = (idleFrame + 1) % 4;
+            }
+        }
+
+        window.clear(INK);
+
+        // Christmas village background (assets/winter_bg.png), with a neon-city fallback.
+        if (backgroundLoaded) {
+            window.draw(backgroundSprite);
+        }
+        else {
+            window.clear(sf::Color(8, 13, 25));
+
+            sf::CircleShape moon(78.f);
+            moon.setPosition(760.f, 150.f);
+            moon.setFillColor(sf::Color(35, 55, 83, 100));
+            window.draw(moon);
+
+            // Distant skyline silhouettes.
+            for (int i = 0; i < 18; ++i) {
+                float w = 42.f + (i % 4) * 17.f;
+                float h = 150.f + (i % 6) * 42.f;
+                sf::RectangleShape building({ w, h });
+                building.setPosition(i * 56.f, 684.f - h);
+                building.setFillColor(sf::Color(12 + (i % 3) * 3, 22 + (i % 4) * 3, 39 + (i % 3) * 5));
+                window.draw(building);
+
+                for (int j = 0; j < 4; ++j) {
+                    sf::RectangleShape light({ 4.f, 8.f });
+                    light.setPosition(i * 56.f + 9.f + (j % 2) * 13.f, 684.f - h + 18.f + j * 24.f);
+                    light.setFillColor(sf::Color(52, 190, 205, 105));
+                    window.draw(light);
+                }
+            }
+
+            sf::RectangleShape road({ 950.f, 78.f });
+            road.setPosition(0.f, 606.f);
+            road.setFillColor(sf::Color(8, 12, 20, 230));
+            window.draw(road);
+
+            for (int i = 0; i < 16; ++i) {
+                sf::RectangleShape dash({ 28.f, 3.f });
+                dash.setPosition(i * 62.f, 644.f);
+                dash.setFillColor(sf::Color(70, 190, 205, 110));
+                window.draw(dash);
+            }
+        }
+
+        sf::RectangleShape header({
+            (float)WINDOW_W,
+            112.f
+            });
+
+        header.setFillColor(
+            sf::Color(7, 12, 20, 242)
         );
-    }
 
-    showValidatorTest(
-        "Correct maximum flow and minimum cut",
-        validMaximumFlow, true, validatorPassed, validatorTotal
-    );
+        window.draw(header);
 
-    int incorrectEdgeFlows[12];
+        sf::RectangleShape sidebar({
+            330.f,
+            WINDOW_H - 112.f
+            });
 
-    for (int i = 0; i < flowTestGraph->getEdgeCount(); i++)
-        incorrectEdgeFlows[i] = validatedEdgeFlows[i];
+        sidebar.setPosition(950.f, 112.f);
+        sidebar.setFillColor(PANEL);
 
-    incorrectEdgeFlows[0]++;
+        window.draw(sidebar);
 
-    bool invalidMaximumFlow = false;
+        const MissionInfo* info =
+            levels.getMissionInfo(mission);
 
-    if (maximumFlowCalculated)
-    {
-        invalidMaximumFlow = validator.validateMaxFlow(
-            *flowTestGraph,
-            0,
-            5,
-            validatedMaxFlow,
-            incorrectEdgeFlows,
-            validatedMinCutEdges,
-            validatedMinCutCount
+        drawText(
+            "VAULT HEIST  /  ESCAPE NETWORK",
+            27,
+            { 28, 12 },
+            GOLD
         );
+
+        drawText(
+            "ACT " +
+            std::to_string(info ? info->actNumber : 1) +
+            "   MISSION " +
+            std::to_string(mission) +
+            " / 10",
+            16,
+            { 30, 52 },
+            CYAN
+        );
+
+        drawText(
+            info ? info->title : "Graph Mission",
+            24,
+            { 30, 73 }
+        );
+
+        // Draw actual graph edges and their data.
+        for (int i = 0;
+            graph && i < graph->getEdgeCount();
+            ++i) {
+
+            const Edge* e = graph->getEdgeAt(i);
+
+            if (!e)
+                continue;
+
+            const Vertex* a = getVertex(e->fromID);
+            const Vertex* b = getVertex(e->toID);
+
+            if (!a || !b)
+                continue;
+
+            sf::Vector2f p = screenPos(a);
+            sf::Vector2f q = screenPos(b);
+
+            bool used =
+                (previousVertex == e->fromID &&
+                    currentVertex == e->toID) ||
+                (previousVertex == e->toID &&
+                    currentVertex == e->fromID &&
+                    !e->directed);
+
+            sf::Vertex line[2] = {
+                sf::Vertex(
+                    p,
+                    used ? GOLD : sf::Color(91, 119, 139)
+                ),
+                sf::Vertex(
+                    q,
+                    used ? GOLD : sf::Color(91, 119, 139)
+                )
+            };
+
+            window.draw(line, 2, sf::Lines);
+
+            sf::Vector2f mid = (p + q) * .5f;
+
+            sf::CircleShape labelBG(13.f);
+
+            labelBG.setOrigin(13, 13);
+            labelBG.setPosition(mid);
+            labelBG.setFillColor(
+                sf::Color(9, 16, 25)
+            );
+
+            labelBG.setOutlineThickness(1);
+
+            labelBG.setOutlineColor(
+                used ? GOLD : sf::Color(65, 88, 106)
+            );
+
+            window.draw(labelBG);
+
+            std::string label =
+                mission == 10
+                ? "c" + std::to_string(e->capacity)
+                : "w" + std::to_string(e->weight);
+
+            drawText(
+                label,
+                12,
+                { mid.x - 12.f, mid.y - 8.f },
+                used ? GOLD : sf::Color(210, 222, 231)
+            );
+
+            if (e->directed) {
+                sf::Vector2f d = q - p;
+
+                float len = std::sqrt(
+                    d.x * d.x + d.y * d.y
+                );
+
+                if (len > 1) {
+                    d /= len;
+
+                    sf::Vector2f tip =
+                        q - d * (NODE_RADIUS + 4);
+
+                    sf::Vector2f perp(-d.y, d.x);
+
+                    sf::ConvexShape arrow;
+
+                    arrow.setPointCount(3);
+
+                    arrow.setPoint(
+                        0,
+                        tip
+                    );
+
+                    arrow.setPoint(
+                        1,
+                        tip - d * 13.f + perp * 6.f
+                    );
+
+                    arrow.setPoint(
+                        2,
+                        tip - d * 13.f - perp * 6.f
+                    );
+
+                    arrow.setFillColor(
+                        used
+                        ? GOLD
+                        : sf::Color(130, 165, 185)
+                    );
+
+                    window.draw(arrow);
+                }
+            }
+        }
+
+        // Draw the actual graph vertices.
+        for (int i = 0;
+            graph && i < graph->getVertexCount();
+            ++i) {
+
+            const Vertex* v = graph->getVertexAt(i);
+
+            if (!v)
+                continue;
+
+            sf::Vector2f p = screenPos(v);
+
+            sf::CircleShape node(NODE_RADIUS);
+
+            node.setOrigin(
+                NODE_RADIUS,
+                NODE_RADIUS
+            );
+
+            node.setPosition(p);
+
+            node.setFillColor(
+                v->id == currentVertex
+                ? sf::Color(35, 111, 119)
+                : (
+                    wasVisited(v->id)
+                    ? sf::Color(39, 75, 83)
+                    : sf::Color(27, 42, 57)
+                    )
+            );
+
+            node.setOutlineThickness(
+                v->id == currentVertex ? 4.f : 2.f
+            );
+
+            node.setOutlineColor(
+                v->id == currentVertex
+                ? GOLD
+                : (
+                    wasVisited(v->id)
+                    ? CYAN
+                    : sf::Color(102, 137, 157)
+                    )
+            );
+
+            window.draw(node);
+
+            drawText(
+                v->name,
+                14,
+                {
+                    p.x - std::max(
+                        20.f,
+                        (float)v->name.size() * 4.f
+                    ),
+                    p.y + NODE_RADIUS + 7.f
+                },
+                wasVisited(v->id)
+                ? CYAN
+                : sf::Color(225, 233, 240)
+            );
+
+            drawText(
+                std::to_string(v->id),
+                13,
+                { p.x - 5.f, p.y - 9.f },
+                sf::Color::White
+            );
+        }
+
+        // Character animation follows the selected graph edge.
+        if (walkLoaded || idleLoaded) {
+            if (travelling && walkLoaded) {
+                character.setTexture(
+                    walkTexture,
+                    true
+                );
+
+                character.setTextureRect(
+                    sf::IntRect(
+                        walkFrame * 48,
+                        0,
+                        48,
+                        48
+                    )
+                );
+            }
+            else if (idleLoaded) {
+                character.setTexture(
+                    idleTexture,
+                    true
+                );
+
+                character.setTextureRect(
+                    sf::IntRect(
+                        idleFrame * 48,
+                        0,
+                        48,
+                        48
+                    )
+                );
+            }
+
+            character.setOrigin(24.f, 39.f);
+
+            character.setScale(
+                faceLeft ? -1.35f : 1.35f,
+                1.35f
+            );
+
+            character.setPosition(
+                actorPos.x,
+                actorPos.y - 3.f
+            );
+
+            window.draw(character);
+        }
+        else {
+            sf::CircleShape fallback(12);
+
+            fallback.setOrigin(12, 12);
+            fallback.setPosition(actorPos);
+            fallback.setFillColor(GOLD);
+
+            window.draw(fallback);
+        }
+
+        drawText(
+            "MISSION INTEL",
+            20,
+            { 978, 139 },
+            GOLD
+        );
+
+        drawText(
+            info ? info->algorithmName : "Graph Algorithm",
+            16,
+            { 978, 174 },
+            CYAN
+        );
+
+        drawText(
+            "OBJECTIVE",
+            14,
+            { 978, 220 },
+            GOLD
+        );
+
+        if (info) {
+            std::istringstream words(
+                info->instructions
+            );
+
+            std::string word, line;
+
+            float y = 246.f;
+            int chars = 0;
+
+            while (words >> word) {
+                if (chars + (int)word.size() > 37) {
+                    drawText(
+                        line,
+                        14,
+                        { 978, y }
+                    );
+
+                    line.clear();
+                    chars = 0;
+                    y += 22.f;
+                }
+
+                if (!line.empty()) {
+                    line += " ";
+                    ++chars;
+                }
+
+                line += word;
+                chars += (int)word.size();
+            }
+
+            if (!line.empty())
+                drawText(line, 14, { 978, y });
+        }
+
+        drawText(
+            "NETWORK STATUS",
+            14,
+            { 978, 370 },
+            GOLD
+        );
+
+        drawText(
+            "Current node: " +
+            std::to_string(currentVertex),
+            15,
+            { 978, 397 },
+            CYAN
+        );
+
+        drawText(
+            "Visited: " +
+            std::to_string(visited.size()) +
+            " / " +
+            std::to_string(
+                graph ? graph->getVertexCount() : 0
+            ),
+            15,
+            { 978, 423 },
+            CYAN
+        );
+
+        drawText(
+            "Last action",
+            14,
+            { 978, 461 },
+            GOLD
+        );
+
+        {
+            std::istringstream ss(status);
+
+            std::string word, line;
+
+            float y = 485;
+            int chars = 0;
+
+            while (ss >> word) {
+                if (chars + (int)word.size() > 37) {
+                    drawText(
+                        line,
+                        13,
+                        { 978, y },
+                        sf::Color(215, 225, 233)
+                    );
+
+                    line.clear();
+                    chars = 0;
+                    y += 20;
+                }
+
+                if (!line.empty()) {
+                    line += " ";
+                    ++chars;
+                }
+
+                line += word;
+                chars += (int)word.size();
+            }
+
+            if (!line.empty()) {
+                drawText(
+                    line,
+                    13,
+                    { 978, y },
+                    sf::Color(215, 225, 233)
+                );
+            }
+        }
+
+        sf::RectangleShape footer({
+            (float)WINDOW_W,
+            36.f
+            });
+
+        footer.setPosition(0, 684);
+
+        footer.setFillColor(
+            sf::Color(6, 10, 17, 245)
+        );
+
+        window.draw(footer);
+
+        drawText(
+            "WASD / ARROWS: MOVE ALONG EDGES   |   "
+            "PAGE UP/DOWN: CHANGE MISSION   |   "
+            "R: RESTART   |   1-0: SELECT MISSION   |   ESC: EXIT",
+            13,
+            { 20, 694 },
+            sf::Color(155, 190, 205)
+        );
+
+        window.display();
     }
-
-    showValidatorTest(
-        "Maximum flow containing incorrect edge flow",
-        invalidMaximumFlow, false, validatorPassed, validatorTotal
-    );
-
-
-    cout << endl << "========== VALIDATOR TEST SUMMARY ==========" << endl;
-    cout << "Tests passed: " << validatorPassed
-        << " / " << validatorTotal << endl;
-
-    cout << "Overall Validator result: "
-        << (validatorPassed == validatorTotal
-            ? "ALL TESTS PASSED"
-            : "SOME TESTS FAILED")
-        << endl;
-
-
-    // =====================================================
-    // SCORE MANAGER TESTS
-    // =====================================================
-
-    cout << endl << "========== SCORE MANAGER TESTS ==========" << endl;
-
-    ScoreManager scoreManager;
-
-    // TEST 1: Optimal route mission, no mistakes = 3 stars.
-    bool routeStarted = scoreManager.startMission(3, true, true, 10);
-    bool routeHeatRecorded = scoreManager.recordHeat(10);
-    bool routeCompleted = scoreManager.completeMission(true, true);
-
-    bool threeStarResult = routeStarted && routeHeatRecorded &&
-        routeCompleted && scoreManager.getMissionStars(3) == 3;
-
-    cout << "Optimal route mission earns 3 stars: "
-        << (threeStarResult ? "PASSED" : "FAILED") << endl;
-
-    // TEST 2: Route result within 125% and one mistake = 2 stars.
-    bool secondRouteStarted = scoreManager.startMission(4, true, true, 10);
-    scoreManager.recordMistake();
-    bool secondRouteHeat = scoreManager.recordHeat(12);
-    bool secondRouteCompleted = scoreManager.completeMission(true, false);
-
-    bool twoStarResult = secondRouteStarted && secondRouteHeat &&
-        secondRouteCompleted && scoreManager.getMissionStars(4) == 2;
-
-    cout << "Route within 125% with one mistake earns 2 stars: "
-        << (twoStarResult ? "PASSED" : "FAILED") << endl;
-
-    // TEST 3: Exceeding the heat limit fails the mission.
-    bool heatLimitStarted = scoreManager.startMission(5, true, true, 10);
-    bool heatLimitExceeded = !scoreManager.recordHeat(18);
-
-    bool heatFailureResult = heatLimitStarted && heatLimitExceeded &&
-        scoreManager.isMissionFailed() &&
-        !scoreManager.isMissionActive() &&
-        scoreManager.getMissionStars(5) == 0;
-
-    cout << "Exceeding heat limit fails mission: "
-        << (heatFailureResult ? "PASSED" : "FAILED") << endl;
-
-    // TEST 4: Non-route missions do not use heat.
-    bool nonRouteStarted = scoreManager.startMission(7, false, true, 0);
-    bool nonRouteHeatDisabled = !scoreManager.isHeatEnabled() &&
-        !scoreManager.recordHeat(5);
-    bool nonRouteCompleted = scoreManager.completeMission(true, true);
-
-    bool nonRouteResult = nonRouteStarted && nonRouteHeatDisabled &&
-        nonRouteCompleted && scoreManager.getMissionStars(7) == 3;
-
-    cout << "Non-route mission ignores heat and earns 3 stars: "
-        << (nonRouteResult ? "PASSED" : "FAILED") << endl;
-
-    // TEST 5: Negative-weight route mission must not enable heat.
-    bool negativeRouteStarted = scoreManager.startMission(4, true, false, 0);
-    bool negativeRouteHeatDisabled = negativeRouteStarted &&
-        !scoreManager.isHeatEnabled() &&
-        !scoreManager.recordHeat(10);
-
-    cout << "Negative-weight route does not use heat: "
-        << (negativeRouteHeatDisabled ? "PASSED" : "FAILED") << endl;
-
-    // TEST 6: Restart clears current attempt values.
-    scoreManager.recordMistake();
-    scoreManager.restartMission();
-
-    bool restartScoreResult = scoreManager.isMissionActive() &&
-        scoreManager.getCurrentHeat() == 0 &&
-        scoreManager.getMistakeCount() == 0 &&
-        scoreManager.getCurrentStars() == 0;
-
-    cout << "Restart clears current attempt: "
-        << (restartScoreResult ? "PASSED" : "FAILED") << endl;
-
-    // TEST 7: Best stars are retained and total stars are not duplicated.
-    scoreManager.completeMission(true, true);
-    int starsAfterFirstCompletion = scoreManager.getTotalStars();
-
-    scoreManager.startMission(3, true, true, 10);
-    scoreManager.recordHeat(10);
-    scoreManager.completeMission(true, true);
-
-    bool bestStarsRetained = scoreManager.getMissionStars(3) == 3 &&
-        scoreManager.getTotalStars() == starsAfterFirstCompletion;
-
-    cout << "Best stars retained without duplicate total: "
-        << (bestStarsRetained ? "PASSED" : "FAILED") << endl;
-
-    cout << "Completed missions: "
-        << scoreManager.getCompletedMissionCount() << endl;
-
-    cout << "Total stars: "
-        << scoreManager.getTotalStars() << endl;
 
     return 0;
 }
