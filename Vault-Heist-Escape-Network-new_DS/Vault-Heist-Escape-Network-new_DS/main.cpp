@@ -1,4 +1,3 @@
-
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include <cmath>
@@ -6,7 +5,6 @@
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
 #include "GameHelper.h"
-
 namespace {
     constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
     constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
@@ -30,7 +28,6 @@ namespace {
         float y = (maxY > minY)
             ? (v.y - minY) / (maxY - minY)
             : .5f;
-
         return {
             GRAPH_LEFT + 65.f + x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
             GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
