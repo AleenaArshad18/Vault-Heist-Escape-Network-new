@@ -136,7 +136,7 @@
 ;sfml-system-d.lib
 ;sfml-network-d.lib
 ;sfml-audio-d.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -161,7 +161,7 @@
 sfml-system.lib;
 sfml-network.lib;
 sfml-audio.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -175,6 +175,7 @@ sfml-audio.lib</AdditionalDependencies>
     <ClCompile Include="Dijkstra.cpp" />
     <ClCompile Include="EdmondsKarp.cpp" />
     <ClCompile Include="EventRecorder.cpp" />
+    <ClCompile Include="GameHelper.cpp" />
     <ClCompile Include="Graph.cpp" />
     <ClCompile Include="Kruskal.cpp" />
     <ClCompile Include="LevelManager.cpp" />
@@ -197,6 +198,7 @@ sfml-audio.lib</AdditionalDependencies>
     <ClInclude Include="Dijkstra.h" />
     <ClInclude Include="EdmondsKarp.h" />
     <ClInclude Include="EventRecorder.h" />
+    <ClInclude Include="GameHelper.h" />
     <ClInclude Include="Graph.h" />
     <ClInclude Include="Kruskal.h" />
     <ClInclude Include="LevelManager.h" />

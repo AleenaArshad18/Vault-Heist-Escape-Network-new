@@ -17,12 +17,12 @@ LevelManager::~LevelManager()
 void LevelManager::initializeMissionInfo()
 {
     missions[0] = {
-        1, 1, 1,
-        "Map the City",
-        "Graph Representations",
-        "Inspect the districts, neighbours, degrees, adjacency matrix and edge list. Press F5 to show the representation report.",
-        "The adjacency list, matrix and edge list describe the same graph.",
-        0
+     1, 1, 1,
+     "Map the City",
+     "Graph Representations",
+     "Explore the city using WASD or arrow keys. Visit connected districts and learn how the districts are connected. Press F5 to start the City Knowledge Check.",
+     "Understand vertex degree, neighbours, adjacency lists, adjacency matrices and edge lists.",
+     0
     };
 
     missions[1] = {
@@ -185,7 +185,14 @@ bool LevelManager::buildMissionGraph(int missionID)
         success = success && currentGraph->addEdge(1, 4, 5, 10, false);
         success = success && currentGraph->addEdge(2, 4, 2, 10, false);
         success = success && currentGraph->addEdge(3, 4, 4, 10, false);
+
+        if (missionID == 1)
+        {
+            success = success &&
+                currentGraph->addEdge(2, 3, 1, 10, false);
+        }
     }
+
     else if (missionID == 3)
     {
         success = currentGraph->addVertex(0, "Vault", 100, 250) &&
