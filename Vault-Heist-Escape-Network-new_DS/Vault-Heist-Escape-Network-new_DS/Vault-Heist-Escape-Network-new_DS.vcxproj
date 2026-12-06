@@ -185,6 +185,7 @@ sfml-audio.lib</AdditionalDependencies>
     </ClCompile>
     <ClCompile Include="MinHeap.cpp" />
     <ClCompile Include="Prim.cpp" />
+    <ClCompile Include="ScoutDistricts.cpp" />
     <ClCompile Include="TopologicalSort.cpp" />
     <ClCompile Include="UnionFind.cpp" />
     <ClCompile Include="Validator.cpp" />
@@ -205,6 +206,7 @@ sfml-audio.lib</AdditionalDependencies>
     <ClInclude Include="ScoreManager.h" />
     <ClInclude Include="MinHeap.h" />
     <ClInclude Include="Prim.h" />
+    <ClInclude Include="ScoutDistricts.h" />
     <ClInclude Include="TopologicalSort.h" />
     <ClInclude Include="UnionFind.h" />
     <ClInclude Include="Validator.h" />

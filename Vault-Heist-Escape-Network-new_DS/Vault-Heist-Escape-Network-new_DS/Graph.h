@@ -65,6 +65,7 @@ public:
     bool addVertex(int id, const string& name, float x, float y);
 
     bool addEdge(int fromID, int toID, int weight, int capacity, bool directed);
+    void sortAdjacencyLists();
 
     int getVertexCount() const;
     int getEdgeCount() const;

@@ -32,6 +32,7 @@ private:
 public:
     LevelManager();
     ~LevelManager();
+    bool loadScoutMapB();
 
     LevelManager(const LevelManager& other) = delete;
     LevelManager& operator=(const LevelManager& other) = delete;
