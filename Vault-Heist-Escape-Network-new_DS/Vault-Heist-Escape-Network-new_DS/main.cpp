@@ -3,103 +3,15 @@
 #include <SFML/Audio.hpp>
 #include <cmath>
 #include <string>
-
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
+#include "GameHelper.h"
 
-namespace
-{
-    const unsigned WINDOW_W = 1280;
-    const unsigned WINDOW_H = 720;
-
-    const float GRAPH_LEFT = 105.f;
-    const float GRAPH_RIGHT = 870.f;
-    const float GRAPH_TOP = 175.f;
-    const float GRAPH_BOTTOM = 570.f;
-    const float NODE_RADIUS = 27.f;
-
-    const sf::Color INK(13, 19, 29);
-    const sf::Color GOLD(255, 197, 83);
-    const sf::Color CYAN(87, 220, 222);
-
-    float minFloat(float a, float b)
-    {
-        return a < b ? a : b;
-    }
-
-    float maxFloat(float a, float b)
-    {
-        return a > b ? a : b;
-    }
-
-    sf::Vector2f mapPoint(
-        const Vertex& v,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY
-    )
-    {
-        float x = 0.5f;
-        float y = 0.5f;
-
-        if (maxX > minX)
-            x = (v.x - minX) / (maxX - minX);
-
-        if (maxY > minY)
-            y = (v.y - minY) / (maxY - minY);
-
-        return sf::Vector2f(
-            GRAPH_LEFT + 65.f +
-            x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
-
-            GRAPH_TOP + 45.f +
-            y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
-        );
-    }
-
-    float distance(sf::Vector2f a, sf::Vector2f b)
-    {
-        float x = a.x - b.x;
-        float y = a.y - b.y;
-
-        return std::sqrt(x * x + y * y);
-    }
-
-    bool edgeAllows(
-        const Graph* graph,
-        int fromID,
-        int toID
-    )
-    {
-        if (!graph)
-            return false;
-
-        for (int i = 0; i < graph->getEdgeCount(); i++)
-        {
-            const Edge* e = graph->getEdgeAt(i);
-
-            if (!e)
-                continue;
-
-            if (e->fromID == fromID &&
-                e->toID == toID)
-                return true;
-
-            if (!e->directed &&
-                e->fromID == toID &&
-                e->toID == fromID)
-                return true;
-        }
-
-        return false;
-    }
-}
 
 int main()
 {
     sf::RenderWindow window(
-        sf::VideoMode(WINDOW_W, WINDOW_H),
+        sf::VideoMode(GameHelper::WINDOW_W, GameHelper::WINDOW_H),
         "VAULT HEIST | ESCAPE NETWORK",
         sf::Style::Titlebar | sf::Style::Close
     );
@@ -154,8 +66,8 @@ int main()
         backgroundSprite.setTexture(backgroundTexture);
 
         backgroundSprite.setScale(
-            (float)WINDOW_W / backgroundTexture.getSize().x,
-            (float)WINDOW_H / backgroundTexture.getSize().y
+            (float)GameHelper::WINDOW_W / backgroundTexture.getSize().x,
+            (float)GameHelper::WINDOW_H / backgroundTexture.getSize().y
         );
     }
 
@@ -335,14 +247,14 @@ int main()
     // FIND VERTEX BY ID
     // ----------------------------------------------------
 
-    auto getVertex = [&](int id) -> const Vertex*
+    auto getVertex = [&](int id) -> const ::Vertex*
         {
             if (!graph)
                 return nullptr;
 
             for (int i = 0; i < graph->getVertexCount(); i++)
             {
-                const Vertex* v = graph->getVertexAt(i);
+                const ::Vertex* v = graph->getVertexAt(i);
 
                 if (v && v->id == id)
                     return v;
@@ -355,12 +267,12 @@ int main()
     // FIND SCREEN POSITION OF A VERTEX
     // ----------------------------------------------------
 
-    auto screenPos = [&](const Vertex* v) -> sf::Vector2f
+    auto screenPos = [&](const ::Vertex* v) -> sf::Vector2f
         {
             if (!v || !graph || graph->getVertexCount() == 0)
-                return sf::Vector2f(GRAPH_LEFT, GRAPH_TOP);
+                return sf::Vector2f(GameHelper::GRAPH_LEFT, GameHelper::GRAPH_TOP);
 
-            const Vertex* first = graph->getVertexAt(0);
+            const ::Vertex* first = graph->getVertexAt(0);
 
             float minX = first->x;
             float maxX = first->x;
@@ -369,19 +281,19 @@ int main()
 
             for (int i = 1; i < graph->getVertexCount(); i++)
             {
-                const Vertex* current = graph->getVertexAt(i);
+                const ::Vertex* current = graph->getVertexAt(i);
 
                 if (!current)
                     continue;
 
-                minX = minFloat(minX, current->x);
-                maxX = maxFloat(maxX, current->x);
+                minX = GameHelper::minFloat(minX, current->x);
+                maxX = GameHelper::maxFloat(maxX, current->x);
 
-                minY = minFloat(minY, current->y);
-                maxY = maxFloat(maxY, current->y);
+                minY = GameHelper::minFloat(minY, current->y);
+                maxY = GameHelper::maxFloat(maxY, current->y);
             }
 
-            return mapPoint(*v, minX, maxX, minY, maxY);
+            return GameHelper::mapPoint(*v, minX, maxX, minY, maxY);
         };
 
     // ----------------------------------------------------
@@ -403,7 +315,7 @@ int main()
             travelling = false;
             moveTime = 0.f;
 
-            const Vertex* start = getVertex(currentVertex);
+            const ::Vertex* start = getVertex(currentVertex);
 
             actorPos = screenPos(start);
 
@@ -546,12 +458,12 @@ int main()
             if (travelling)
                 return;
 
-            const Vertex* target = getVertex(targetID);
+            const ::Vertex* target = getVertex(targetID);
 
             if (!target || targetID == currentVertex)
                 return;
 
-            if (!edgeAllows(graph, currentVertex, targetID))
+            if (!GameHelper::edgeAllows(graph, currentVertex, targetID))
             {
                 status =
                     "No permitted street connects in that direction.";
@@ -592,23 +504,23 @@ int main()
             if (!graph || travelling)
                 return;
 
-            const Vertex* current = getVertex(currentVertex);
+            const ::Vertex* current = getVertex(currentVertex);
 
             if (!current)
                 return;
 
-            const Vertex* best = nullptr;
+            const ::Vertex* best = nullptr;
 
             float bestScore = 1.0e30f;
 
             for (int i = 0; i < graph->getVertexCount(); i++)
             {
-                const Vertex* candidate = graph->getVertexAt(i);
+                const ::Vertex* candidate = graph->getVertexAt(i);
 
                 if (!candidate || candidate->id == currentVertex)
                     continue;
 
-                if (!edgeAllows(graph, currentVertex, candidate->id))
+                if (!GameHelper::edgeAllows(graph, currentVertex, candidate->id))
                     continue;
 
                 float vx = candidate->x - current->x;
@@ -911,14 +823,14 @@ int main()
                     graph && i < graph->getVertexCount();
                     i++)
                 {
-                    const Vertex* v = graph->getVertexAt(i);
+                    const ::Vertex* v = graph->getVertexAt(i);
 
                     if (!v)
                         continue;
 
                     sf::Vector2f p = screenPos(v);
 
-                    if (distance(mouse, p) <= NODE_RADIUS + 8.f)
+                    if (GameHelper::distance(mouse, p) <= GameHelper::NODE_RADIUS + 8.f)
                     {
                         if (v->id == currentVertex)
                         {
@@ -928,7 +840,7 @@ int main()
                             break;
                         }
 
-                        if (!edgeAllows(
+                        if (!GameHelper::edgeAllows(
                             graph,
                             currentVertex,
                             v->id
@@ -1001,7 +913,7 @@ int main()
         // DRAWING
         // =================================================
 
-        window.clear(INK);
+        window.clear(GameHelper::INK);
 
         // -------------------------------------------------
         // BACKGROUND
@@ -1096,7 +1008,7 @@ int main()
         // -------------------------------------------------
 
         sf::RectangleShape graphStage(
-            sf::Vector2f(950.f, WINDOW_H - 148.f)
+            sf::Vector2f(950.f, GameHelper::WINDOW_H - 148.f)
         );
 
         graphStage.setPosition(0.f, 112.f);
@@ -1109,7 +1021,7 @@ int main()
         window.draw(graphStage);
 
         sf::RectangleShape graphRail(
-            sf::Vector2f(5.f, WINDOW_H - 148.f)
+            sf::Vector2f(5.f, GameHelper::WINDOW_H - 148.f)
         );
 
         graphRail.setPosition(944.f, 112.f);
@@ -1122,7 +1034,7 @@ int main()
         // -------------------------------------------------
 
         sf::RectangleShape header(
-            sf::Vector2f((float)WINDOW_W, 112.f)
+            sf::Vector2f((float)GameHelper::WINDOW_W, 112.f)
         );
 
         header.setFillColor(
@@ -1136,7 +1048,7 @@ int main()
         // -------------------------------------------------
 
         sf::RectangleShape sidebar(
-            sf::Vector2f(330.f, WINDOW_H - 112.f)
+            sf::Vector2f(330.f, GameHelper::WINDOW_H - 112.f)
         );
 
         sidebar.setPosition(950.f, 112.f);
@@ -1233,7 +1145,7 @@ int main()
             "FROSTBOUND HEIST  /  THE WINTER ESCAPE NETWORK",
             27,
             sf::Vector2f(28.f, 12.f),
-            GOLD
+            GameHelper::GOLD
         );
 
         sf::RectangleShape headerRule(
@@ -1255,7 +1167,7 @@ int main()
             " / 10",
             16,
             sf::Vector2f(30.f, 52.f),
-            CYAN
+            GameHelper::CYAN
         );
 
         drawText(
@@ -1277,8 +1189,8 @@ int main()
             if (!e)
                 continue;
 
-            const Vertex* a = getVertex(e->fromID);
-            const Vertex* b = getVertex(e->toID);
+            const ::Vertex* a = getVertex(e->fromID);
+            const ::Vertex* b = getVertex(e->toID);
 
             if (!a || !b)
                 continue;
@@ -1341,7 +1253,7 @@ int main()
                 label,
                 12,
                 sf::Vector2f(mid.x - 12.f, mid.y - 8.f),
-                used ? GOLD : sf::Color(210, 222, 231)
+                used ? GameHelper::GOLD : sf::Color(210, 222, 231)
             );
 
             // Directed edge arrow.
@@ -1358,7 +1270,7 @@ int main()
                     d /= len;
 
                     sf::Vector2f tip =
-                        q - d * (NODE_RADIUS + 4.f);
+                        q - d * (GameHelper::NODE_RADIUS + 4.f);
 
                     sf::Vector2f perp(-d.y, d.x);
 
@@ -1380,7 +1292,7 @@ int main()
 
                     arrow.setFillColor(
                         used
-                        ? GOLD
+                        ? GameHelper::GOLD
                         : sf::Color(230, 245, 255)
                     );
 
@@ -1397,18 +1309,18 @@ int main()
             graph && i < graph->getVertexCount();
             i++)
         {
-            const Vertex* v = graph->getVertexAt(i);
+            const ::Vertex* v = graph->getVertexAt(i);
 
             if (!v)
                 continue;
 
             sf::Vector2f p = screenPos(v);
 
-            sf::CircleShape node(NODE_RADIUS);
+            sf::CircleShape node(GameHelper::NODE_RADIUS);
 
             node.setOrigin(
-                NODE_RADIUS,
-                NODE_RADIUS
+                GameHelper::NODE_RADIUS,
+                GameHelper::NODE_RADIUS
             );
 
             node.setPosition(p);
@@ -1437,13 +1349,13 @@ int main()
 
             // Snow cap.
             sf::CircleShape snowCap(
-                NODE_RADIUS - 3.f,
+                GameHelper::NODE_RADIUS - 3.f,
                 30
             );
 
             snowCap.setOrigin(
-                NODE_RADIUS - 3.f,
-                NODE_RADIUS - 3.f
+                GameHelper::NODE_RADIUS - 3.f,
+                GameHelper::NODE_RADIUS - 3.f
             );
 
             snowCap.setPosition(p.x, p.y - 1.f);
@@ -1468,7 +1380,7 @@ int main()
 
             window.draw(snowSpark);
 
-            float nameOffset = maxFloat(
+            float nameOffset = GameHelper::maxFloat(
                 20.f,
                 (float)v->name.size() * 4.f
             );
@@ -1478,10 +1390,10 @@ int main()
                 14,
                 sf::Vector2f(
                     p.x - nameOffset,
-                    p.y + NODE_RADIUS + 7.f
+                    p.y + GameHelper::NODE_RADIUS + 7.f
                 ),
                 wasVisited(v->id)
-                ? CYAN
+                ? GameHelper::CYAN
                 : sf::Color(225, 233, 240)
             );
 
@@ -1552,7 +1464,7 @@ int main()
 
             fallback.setOrigin(12.f, 12.f);
             fallback.setPosition(actorPos);
-            fallback.setFillColor(GOLD);
+            fallback.setFillColor(GameHelper::GOLD);
 
             window.draw(fallback);
         }
@@ -1572,7 +1484,7 @@ int main()
             info ? info->algorithmName : "Graph Algorithm",
             16,
             sf::Vector2f(978.f, 174.f),
-            CYAN
+            GameHelper::CYAN
         );
 
         drawText(
@@ -1611,7 +1523,7 @@ int main()
             std::to_string(currentVertex),
             15,
             sf::Vector2f(978.f, 397.f),
-            CYAN
+            GameHelper::CYAN
         );
 
         drawText(
@@ -1623,7 +1535,7 @@ int main()
             ),
             15,
             sf::Vector2f(978.f, 423.f),
-            CYAN
+            GameHelper::CYAN
         );
 
         // =================================================
@@ -1636,7 +1548,7 @@ int main()
                 "CITY KNOWLEDGE CHECK",
                 15,
                 sf::Vector2f(978.f, 455.f),
-                GOLD
+                GameHelper::GOLD
             );
 
             if (!mapQuizStarted)
@@ -1645,7 +1557,7 @@ int main()
                     "Explore the city first.",
                     13,
                     sf::Vector2f(978.f, 490.f),
-                    CYAN
+                    GameHelper::CYAN
                 );
 
                 drawText(
@@ -1662,7 +1574,7 @@ int main()
                     " / 5",
                     13,
                     sf::Vector2f(978.f, 485.f),
-                    CYAN
+                    GameHelper::CYAN
                 );
 
                 drawWrappedText(
@@ -1696,7 +1608,7 @@ int main()
                     635.f,
                     43,
                     15.f,
-                    mapQuestionAnswered ? GOLD : CYAN
+                    mapQuestionAnswered ? GameHelper::GOLD : GameHelper::CYAN
                 );
 
                 if (mapQuestionAnswered)
@@ -1705,7 +1617,7 @@ int main()
                         "Press ENTER for next question.",
                         10,
                         sf::Vector2f(978.f, 672.f),
-                        GOLD
+                        GameHelper::GOLD
                     );
                 }
             }
@@ -1715,7 +1627,7 @@ int main()
                     "KNOWLEDGE CHECK COMPLETE",
                     13,
                     sf::Vector2f(978.f, 490.f),
-                    GOLD
+                    GameHelper::GOLD
                 );
 
                 drawText(
@@ -1724,7 +1636,7 @@ int main()
                     " / 5",
                     15,
                     sf::Vector2f(978.f, 525.f),
-                    CYAN
+                    GameHelper::CYAN
                 );
 
                 drawText(
@@ -1774,7 +1686,7 @@ int main()
                         ),
                         12,
                         sf::Vector2f(978.f, 515.f),
-                        CYAN
+                        GameHelper::CYAN
                     );
 
                     drawWrappedText(
@@ -1812,7 +1724,7 @@ int main()
         // =================================================
 
         sf::RectangleShape footer(
-            sf::Vector2f((float)WINDOW_W, 36.f)
+            sf::Vector2f((float)GameHelper::WINDOW_W, 36.f)
         );
 
         footer.setPosition(0.f, 684.f);
