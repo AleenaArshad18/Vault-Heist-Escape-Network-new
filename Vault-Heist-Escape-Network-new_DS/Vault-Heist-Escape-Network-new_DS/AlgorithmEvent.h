@@ -44,14 +44,5 @@ struct AlgorithmEvent
 
     AlgorithmEvent();
 
-    AlgorithmEvent(
-        int type,
-        int vertexID,
-        int edgeID,
-        int fromID,
-        int toID,
-        int value,
-        int auxiliaryValue,
-        const string& message
-    );
+    AlgorithmEvent( int type,  int vertexID,int edgeID,  int fromID,  int toID, int value,  int auxiliaryValue, const string& message );
 };

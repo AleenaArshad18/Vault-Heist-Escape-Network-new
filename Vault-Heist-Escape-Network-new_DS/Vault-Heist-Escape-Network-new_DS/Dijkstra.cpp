@@ -6,12 +6,7 @@
 
 using namespace std;
 
-bool Dijkstra::findShortestPaths(
-    const Graph& graph,
-    int startVertexID,
-    int distances[],
-    int previous[],
-    EventRecorder* recorder) const
+bool Dijkstra::findShortestPaths( const Graph& graph, int startVertexID, int distances[], int previous[], EventRecorder* recorder) const
 {
     const int INF = 1000000000;
 
@@ -30,11 +25,7 @@ bool Dijkstra::findShortestPaths(
         cout << "Starting vertex not found!" << endl;
 
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                startVertexID, -1, -1, -1,
-                0, 0, "Starting vertex not found"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, startVertexID, -1, -1, -1, 0, 0, "Starting vertex not found" ));
 
         return false;
     }
@@ -44,11 +35,7 @@ bool Dijkstra::findShortestPaths(
         cout << "Dijkstra cannot work with negative weights!" << endl;
 
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                -1, -1, -1, -1,
-                0, 0, "Negative edge weight"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, -1, -1, -1, -1, 0, 0, "Negative edge weight" ));
 
         return false;
     }
@@ -65,17 +52,9 @@ bool Dijkstra::findShortestPaths(
 
     if (recorder != nullptr)
     {
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_STARTED,
-            startVertexID, -1, -1, -1,
-            0, 0, "Dijkstra started"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_STARTED, startVertexID, -1, -1, -1, 0, 0, "Dijkstra started" ));
 
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::VERTEX_DISCOVERED,
-            startVertexID, -1, -1, -1,
-            0, 0, "Starting vertex discovered"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::VERTEX_DISCOVERED,startVertexID, -1, -1, -1, 0, 0, "Starting vertex discovered" ));
     }
 
     HeapNode currentNode;
@@ -85,8 +64,7 @@ bool Dijkstra::findShortestPaths(
         int currentIndex = currentNode.vertexIndex;
 
         // Ignore outdated heap entries.
-        if (visited[currentIndex] ||
-            currentNode.priority != distances[currentIndex])
+        if (visited[currentIndex] || currentNode.priority != distances[currentIndex])
         {
             continue;
         }
@@ -98,19 +76,9 @@ bool Dijkstra::findShortestPaths(
 
         if (recorder != nullptr)
         {
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::DISTANCE_FINALIZED,
-                currentVertex->id, -1, -1, -1,
-                distances[currentIndex], 0,
-                "Shortest distance finalized"
-            ));
+            recorder->record(AlgorithmEvent(AlgorithmEvent::DISTANCE_FINALIZED,  currentVertex->id, -1, -1, -1, distances[currentIndex], 0, "Shortest distance finalized"));
 
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::VERTEX_PROCESSED,
-                currentVertex->id, -1, -1, -1,
-                distances[currentIndex], 0,
-                "Processing vertex"
-            ));
+            recorder->record(AlgorithmEvent(  AlgorithmEvent::VERTEX_PROCESSED, currentVertex->id, -1, -1, -1, distances[currentIndex], 0, "Processing vertex" ));
         }
 
         const EdgeNode* current =
@@ -120,28 +88,16 @@ bool Dijkstra::findShortestPaths(
         {
             int neighbourIndex = current->destinationIndex;
 
-            const Vertex* neighbourVertex =
-                graph.getVertexAt(neighbourIndex);
+            const Vertex* neighbourVertex = graph.getVertexAt(neighbourIndex);
 
             if (recorder != nullptr)
             {
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::EDGE_EXAMINED,
-                    neighbourVertex->id,
-                    current->edgeID,
-                    currentVertex->id,
-                    neighbourVertex->id,
-                    current->weight,
-                    distances[neighbourIndex],
-                    "Examining edge"
-                ));
+                recorder->record(AlgorithmEvent(  AlgorithmEvent::EDGE_EXAMINED, neighbourVertex->id,  current->edgeID, currentVertex->id, neighbourVertex->id, current->weight,   distances[neighbourIndex], "Examining edge" ));
             }
 
-            if (!visited[neighbourIndex] &&
-                current->weight <= INF - distances[currentIndex])
+            if (!visited[neighbourIndex] &&  current->weight <= INF - distances[currentIndex])
             {
-                int newDistance =
-                    distances[currentIndex] + current->weight;
+                int newDistance = distances[currentIndex] + current->weight;
 
                 if (newDistance < distances[neighbourIndex])
                 {
@@ -150,34 +106,13 @@ bool Dijkstra::findShortestPaths(
                     distances[neighbourIndex] = newDistance;
                     previous[neighbourIndex] = currentIndex;
 
-                    minHeap.insert(
-                        newDistance,
-                        neighbourIndex
-                    );
+                    minHeap.insert(  newDistance,  neighbourIndex );
 
                     if (recorder != nullptr)
                     {
-                        recorder->record(AlgorithmEvent(
-                            AlgorithmEvent::VERTEX_DISCOVERED,
-                            neighbourVertex->id,
-                            current->edgeID,
-                            currentVertex->id,
-                            neighbourVertex->id,
-                            newDistance,
-                            oldDistance,
-                            "Vertex discovered"
-                        ));
+                        recorder->record(AlgorithmEvent( AlgorithmEvent::VERTEX_DISCOVERED, neighbourVertex->id,  current->edgeID, currentVertex->id, neighbourVertex->id,  newDistance,  oldDistance, "Vertex discovered" ));
 
-                        recorder->record(AlgorithmEvent(
-                            AlgorithmEvent::EDGE_RELAXED,
-                            neighbourVertex->id,
-                            current->edgeID,
-                            currentVertex->id,
-                            neighbourVertex->id,
-                            oldDistance,
-                            newDistance,
-                            "Distance updated"
-                        ));
+                        recorder->record(AlgorithmEvent(  AlgorithmEvent::EDGE_RELAXED,  neighbourVertex->id, current->edgeID,  currentVertex->id, neighbourVertex->id, oldDistance,  newDistance,  "Distance updated" ));
                     }
                 }
             }
@@ -190,11 +125,7 @@ bool Dijkstra::findShortestPaths(
 
     if (recorder != nullptr)
     {
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_COMPLETED,
-            -1, -1, -1, -1,
-            0, 0, "Dijkstra completed"
-        ));
+        recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_COMPLETED, -1, -1, -1, -1,  0, 0, "Dijkstra completed" ));
     }
 
     return true;

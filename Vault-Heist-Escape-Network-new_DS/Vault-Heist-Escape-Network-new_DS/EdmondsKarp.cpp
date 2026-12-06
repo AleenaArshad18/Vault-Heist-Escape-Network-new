@@ -326,16 +326,7 @@ bool EdmondsKarp::findMaxFlow(
             minCutCount++;
 
             if (recorder != nullptr)
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::MIN_CUT_EDGE,
-                    edge->toID,
-                    edge->id,
-                    edge->fromID,
-                    edge->toID,
-                    edge->capacity,
-                    0,
-                    "Minimum cut edge found"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::MIN_CUT_EDGE,   edge->toID,  edge->id,  edge->fromID,  edge->toID,   edge->capacity,0, "Minimum cut edge found" ));
         }
     }
 
@@ -350,11 +341,7 @@ bool EdmondsKarp::findMaxFlow(
     if (totalFlow > 2147483647)
     {
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                -1, -1, -1, -1,
-                0, 0, "Maximum flow exceeds integer range"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED,  -1, -1, -1, -1, 0, 0, "Maximum flow exceeds integer range" ));
 
         return false;
     }
@@ -362,12 +349,7 @@ bool EdmondsKarp::findMaxFlow(
     maxFlow = static_cast<int>(totalFlow);
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_COMPLETED,
-            -1, -1, -1, -1,
-            maxFlow, minCutCount,
-            "Edmonds-Karp completed"
-        ));
+        recorder->record(AlgorithmEvent(   AlgorithmEvent::ALGORITHM_COMPLETED,  -1, -1, -1, -1,  maxFlow, minCutCount,  "Edmonds-Karp completed"  ));
 
     return true;
 }
