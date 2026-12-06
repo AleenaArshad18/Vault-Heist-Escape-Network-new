@@ -18,19 +18,19 @@ void LevelManager::initializeMissionInfo()
 {
     missions[0] = {
         1, 1, 1,
-        "Scout the Perimeter",
-        "Breadth-First Search",
-        "Start at the Vault and discover every reachable location level by level.",
-        "BFS traversal from vertex 0 visits all reachable vertices.",
+        "Map the City",
+        "Graph Representations",
+        "Inspect the districts, neighbours, degrees, adjacency matrix and edge list. Press F5 to show the representation report.",
+        "The adjacency list, matrix and edge list describe the same graph.",
         0
     };
 
     missions[1] = {
         2, 1, 2,
-        "Trace the Hidden Route",
-        "Depth-First Search",
-        "Start at the Vault and explore each available route as deeply as possible.",
-        "DFS traversal from vertex 0 visits all reachable vertices.",
+        "Scout the Districts",
+        "BFS and DFS",
+        "Compare breadth-first and depth-first exploration from the Vault. Press F5 to run both, then F6 to step through their recorded events.",
+        "BFS and DFS visit every reachable vertex; their exploration orders may differ.",
         0
     };
 

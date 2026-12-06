@@ -178,6 +178,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AlgorithmEvent.h" />
+    <ClInclude Include="AlgorithmRunner.h" />
     <ClInclude Include="BellmanFord.h" />
     <ClInclude Include="Bipartite.h" />
     <ClInclude Include="CriticalPoints.h" />

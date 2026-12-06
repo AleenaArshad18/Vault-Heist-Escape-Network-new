@@ -6,6 +6,7 @@
 #include <vector>
 #include <sstream>
 #include "LevelManager.h"
+#include "AlgorithmRunner.h"
 
 namespace {
     constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
@@ -144,6 +145,11 @@ int main() {
 
     std::string status =
         "Choose a connected district and leave your trail in the snow.";
+    EventRecorder algorithmEvents;
+    AlgorithmRunner algorithmRunner;
+    int eventStep = -1;
+    bool algorithmRan = false;
+    std::string algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
 
     auto getVertex = [&](int id) -> const Vertex* {
         if (!graph)
@@ -211,8 +217,11 @@ int main() {
 
         actorPos = screenPos(start);
 
-        status =
-            "Fresh snowfall. Find the connected route out of the Vault.";
+        status = "Fresh snowfall. Find the connected route out of the Vault.";
+        algorithmEvents.clear();
+        eventStep = -1;
+        algorithmRan = false;
+        algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
         };
 
     auto drawText = [&](
@@ -334,6 +343,18 @@ int main() {
                 if (event.key.code == sf::Keyboard::R)
                     resetMission();
 
+                if (event.key.code == sf::Keyboard::F5) {
+                    algorithmRan = algorithmRunner.run(*graph, mission, algorithmEvents, algorithmSummary);
+                    eventStep = -1;
+                    status = algorithmSummary;
+                }
+                if (event.key.code == sf::Keyboard::F6 && algorithmEvents.getEventCount() > 0) {
+                    if (eventStep + 1 < algorithmEvents.getEventCount()) ++eventStep;
+                    const AlgorithmEvent* e = algorithmEvents.getEventAt(eventStep);
+                    if (e) status = "Step " + std::to_string(eventStep + 1) + "/" +
+                        std::to_string(algorithmEvents.getEventCount()) + ": " + e->message;
+                }
+
                 if (event.key.code == sf::Keyboard::Up ||
                     event.key.code == sf::Keyboard::W)
                     moveInDirection(0, -1);
@@ -415,8 +436,7 @@ int main() {
                             currentVertex,
                             v->id
                         )) {
-                            status =
-                                "No permitted street connects these districts. Follow the graph edges.";
+                            status = "No permitted street connects these districts. Follow the graph edges.";
                             break;
                         }
 
@@ -635,8 +655,7 @@ int main() {
                 sf::Vertex(
                     p,
                     used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
-                ),
-                sf::Vertex(
+                ),                sf::Vertex(
                     q,
                     used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
                 )
@@ -855,8 +874,7 @@ int main() {
         drawText(
             "WINTER MISSION BRIEF",
             20,
-            { 978, 139 },
-            sf::Color(255, 224, 180)
+            { 978, 139 }, sf::Color(255, 224, 180)
         );
 
         drawText(
@@ -936,10 +954,21 @@ int main() {
             CYAN
         );
 
+        drawText("ALGORITHM EXECUTION", 14, { 978, 455 }, sf::Color(255, 105, 122));
+        drawText(algorithmSummary, 12, { 978, 477 }, sf::Color(215, 225, 233));
+        if (eventStep >= 0) {
+            const AlgorithmEvent* e = algorithmEvents.getEventAt(eventStep);
+            if (e) {
+                drawText("Event " + std::to_string(eventStep + 1) + "/" +
+                    std::to_string(algorithmEvents.getEventCount()), 12, { 978, 498 }, CYAN);
+                drawText(e->message, 11, { 978, 517 }, sf::Color(215, 225, 233));
+            }
+        }
+
         drawText(
             "FIELD REPORT",
             14,
-            { 978, 461 },
+            { 978, 545 },
             sf::Color(255, 105, 122)
         );
 
@@ -948,7 +977,7 @@ int main() {
 
             std::string word, line;
 
-            float y = 485;
+            float y = 566;
             int chars = 0;
 
             while (ss >> word) {
@@ -1000,7 +1029,7 @@ int main() {
         drawText(
             "WASD / ARROWS: FOLLOW THE ROUTE   |   "
             "PAGE UP/DOWN: CHANGE MISSION   |   "
-            "R: RESTART   |   1-0: SELECT MISSION   |   ESC: EXIT",
+            "F5: RUN ALGORITHM   |   F6: STEP   |   R: RESTART   |   1-0: MISSION   |   ESC: EXIT",
             13,
             { 20, 694 },
             sf::Color(155, 190, 205)
