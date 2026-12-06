@@ -38,7 +38,7 @@ void LevelManager::initializeMissionInfo()
         3, 2, 1,
         "Find the Cheapest Route",
         "Dijkstra",
-        "Find the minimum travel cost from the Vault to every reachable location. All edge weights are non-negative.",
+        "Press F5 to initialize. Press SPACE to settle the unsettled district with the smallest tentative distance, then press its neighbour ID (1-5) to relax that edge. Repeat until complete.",
         "Shortest distances from vertex 0: 0, 4, 7, 8, 10.",
         0
     };
@@ -47,7 +47,7 @@ void LevelManager::initializeMissionInfo()
         4, 2, 2,
         "Navigate the Risky Network",
         "Bellman-Ford",
-        "Find shortest distances from the Vault. This mission includes a negative edge but no reachable negative cycle.",
+        "Press F5 to initialize. Press ENTER to relax one edge at a time through four passes, then check for a negative cycle. Press C before F5 to enable the test-only negative cycle scenario.",
         "Shortest distances from vertex 0: 0, 4, 2, 5, 8.",
         0
     };

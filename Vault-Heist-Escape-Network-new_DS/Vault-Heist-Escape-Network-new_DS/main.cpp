@@ -209,6 +209,197 @@ int main() {
         "Explore the city, then press F5 to begin.";
 
     // ----------------------------------------------------
+    // ACT 2: INTERACTIVE ALGORITHM QUIZZES (MISSIONS 3 & 4)
+    // ----------------------------------------------------
+    int act2Question = 0;
+    int act2CorrectAnswers = 0;
+    bool act2QuizStarted = false;
+    bool act2QuestionAnswered = false;
+    bool act2QuizComplete = false;
+    std::string act2Feedback = "Press F5 to begin the mission quiz.";
+
+    auto isActQuizMission = [&]() -> bool
+        {
+            return mission == 3 || mission == 4 || mission == 7 ||
+                mission == 8 || mission == 9 || mission == 10;
+        };
+
+    auto getAct2Question = [&](int q) -> std::string
+        {
+            if (mission == 3)
+            {
+                const std::string a[] = {
+                    "What is Vault's starting distance?",
+                    "After relaxing Vault's edges, what is Bank's distance?",
+                    "Which district is next with the smallest tentative distance?",
+                    "What is Museum's distance through Bank?",
+                    "What is the final shortest distance to Safehouse?"
+                };
+                return a[q];
+            }
+            if (mission == 4)
+            {
+                const std::string a[] = {
+                    "Why can Dijkstra fail on this graph?",
+                    "What is Airport's distance through Bank?",
+                    "What does edge relaxation do?",
+                    "For 5 vertices, how many passes are needed at most?",
+                    "What does the extra pass detect?"
+                };
+                return a[q];
+            }
+            if (mission == 7)
+            {
+                const std::string a[] = {
+                    "What does a topological order represent?",
+                    "Which vertex is initially placed in Kahn's queue?",
+                    "When is a vertex added to the queue?",
+                    "How many vertices should a valid ordering contain?",
+                    "What does an ordering shorter than all vertices indicate?"
+                };
+                return a[q];
+            }
+            if (mission == 8)
+            {
+                const std::string a[] = {
+                    "What is a bipartite graph?",
+                    "How many groups are used in a bipartite assignment?",
+                    "What must be true for every edge?",
+                    "Which structure can help assign groups by traversal?",
+                    "What proves a graph is not bipartite?"
+                };
+                return a[q];
+            }
+            if (mission == 9)
+            {
+                const std::string a[] = {
+                    "What is a bridge in an undirected graph?",
+                    "What is an articulation point?",
+                    "Which edge is a bridge in this mission?",
+                    "Which vertices are articulation points?",
+                    "What happens if a bridge is removed?"
+                };
+                return a[q];
+            }
+            const std::string a[] = {
+                "What does maximum flow calculate?",
+                "Which vertices are source and sink?",
+                "What is a residual capacity?",
+                "What does Edmonds-Karp use to find augmenting paths?",
+                "What is the maximum flow for this mission?"
+            };
+            return a[q];
+        };
+
+    auto getAct2Option = [&](int q, int option) -> std::string
+        {
+            if (mission == 3)
+            {
+                const std::string a[5][4] = {
+                    {"4", "0", "7", "Infinity"},
+                    {"7", "4", "3", "Infinity"},
+                    {"Airport (7)", "Bank (4)", "Museum (8)", "Safehouse (10)"},
+                    {"5", "8", "7", "10"},
+                    {"8", "9", "10", "12"}
+                };
+                return a[q][option - 1];
+            }
+            if (mission == 4)
+            {
+                const std::string a[5][4] = {
+                    {"It has a negative edge", "It only works on directed graphs", "It needs equal weights", "It has no source"},
+                    {"5", "2", "4", "Infinity"},
+                    {"Update a distance if a cheaper route is found", "Mark every vertex visited", "Delete the edge", "Make weights positive"},
+                    {"5", "4", "3", "1"},
+                    {"A reachable negative cycle", "A minimum spanning tree", "The largest edge", "Bipartiteness"}
+                };
+                return a[q][option - 1];
+            }
+            if (mission == 7)
+            {
+                const std::string a[5][4] = {
+                    {"An order respecting every directed prerequisite", "A shortest path", "A minimum spanning tree", "A cycle"},
+                    {"Every vertex", "Only a vertex with indegree 0", "The sink only", "The highest-weight vertex"},
+                    {"Its remaining indegree becomes 0", "Its degree becomes 2", "It is visited twice", "Its weight is negative"},
+                    {"3", "4", "5", "6"},
+                    {"The graph has a directed cycle", "The graph is bipartite", "All edges are bridges", "The graph is disconnected"}
+                };
+                return a[q][option - 1];
+            }
+            if (mission == 8)
+            {
+                const std::string a[5][4] = {
+                    {"Vertices split into two groups; edges cross groups", "Every vertex has degree 2", "The graph has no edges", "All weights are equal"},
+                    {"1", "2", "3", "5"},
+                    {"Endpoints have different group colors", "Endpoints have the same color", "Every edge is directed", "Every vertex is isolated"},
+                    {"BFS or DFS", "Dijkstra only", "Kruskal only", "Binary search"},
+                    {"An edge joins two vertices of the same color", "There are 2 groups", "The graph has 5 vertices", "A vertex has degree 1"}
+                };
+                return a[q][option - 1];
+            }
+            if (mission == 9)
+            {
+                const std::string a[5][4] = {
+                    {"An edge whose removal increases components", "A vertex with no neighbours", "The heaviest edge", "Any cycle edge"},
+                    {"A vertex whose removal increases components", "A vertex with degree 1", "The source vertex", "Any visited vertex"},
+                    {"0-1", "0-2", "1-3", "1-2"},
+                    {"0 and 2", "1 and 3", "2 and 4", "0 and 4"},
+                    {"The graph becomes disconnected into more components", "Nothing changes", "All weights become zero", "A cycle is created"}
+                };
+                return a[q][option - 1];
+            }
+            const std::string a[5][4] = {
+                {"Largest feasible source-to-sink flow", "Shortest path length", "Number of vertices", "Minimum spanning tree weight"},
+                {"Vault is source; Escape Point is sink", "Bank is source; Museum is sink", "Both are Vault", "Both are Escape Point"},
+                {"Capacity remaining to send on an edge", "The original vertex degree", "The shortest distance", "The number of paths"},
+                {"Breadth-first search", "Depth-first search only", "Topological sort", "Prim's algorithm"},
+                {"12", "18", "23", "30"}
+            };
+            return a[q][option - 1];
+        };
+
+    auto getAct2CorrectOption = [&](int q) -> int
+        {
+            if (mission == 3) { const int a[] = { 2,2,1,1,3 }; return a[q]; }
+            if (mission == 4) { const int a[] = { 1,2,1,2,1 }; return a[q]; }
+            if (mission == 7) { const int a[] = { 1,2,1,3,1 }; return a[q]; }
+            if (mission == 8) { const int a[] = { 1,2,1,1,1 }; return a[q]; }
+            if (mission == 9) { const int a[] = { 1,1,3,2,1 }; return a[q]; }
+            const int a[] = { 1,1,1,1,3 }; return a[q];
+        };
+
+    auto getAct2Explanation = [&](int q) -> std::string
+        {
+            if (mission == 3)
+            {
+                const std::string a[] = { "The source starts at distance 0.", "Vault to Bank costs 4.", "Bank is settled at 4; Airport is next at 7.", "The route through Bank costs 4 + 4 = 8.", "The cheapest route to Safehouse costs 10." };
+                return a[q];
+            }
+            if (mission == 4)
+            {
+                const std::string a[] = { "A negative edge can improve a previously settled distance.", "4 + (-2) = 2 for Airport.", "Compare distance[u] + weight with distance[v].", "V-1 = 4 passes for five vertices.", "A reachable negative cycle can still reduce a distance." };
+                return a[q];
+            }
+            if (mission == 7)
+            {
+                const std::string a[] = { "Every directed edge goes from an earlier to a later vertex.", "Kahn's algorithm starts with all indegree-zero vertices.", "Removing incoming edges reduces indegree; zero means ready.", "The valid order must include all five vertices.", "If fewer than all vertices are output, a directed cycle exists." };
+                return a[q];
+            }
+            if (mission == 8)
+            {
+                const std::string a[] = { "A bipartite graph can be colored with two groups across every edge.", "The two groups are the two colors.", "Each edge must connect opposite colors.", "BFS/DFS can propagate colors through the graph.", "A same-color edge reveals a conflict and proves non-bipartiteness." };
+                return a[q];
+            }
+            if (mission == 9)
+            {
+                const std::string a[] = { "Removing a bridge increases the number of connected components.", "Removing an articulation point disconnects the graph further.", "Edge 1-3 is a bridge (as is 3-4).", "Vertices 1 and 3 are articulation points.", "Removing a bridge separates part of the network." };
+                return a[q];
+            }
+            const std::string a[] = { "Maximum flow is the greatest feasible amount sent from source to sink.", "The mission defines Vault as source and Escape Point as sink.", "Residual capacity is the additional amount that can be sent.", "Edmonds-Karp uses BFS to find augmenting paths.", "The stated maximum flow is 23, equal to the minimum cut." };
+            return a[q];
+        };
+
+    // ----------------------------------------------------
     // LEVEL 1: QUIZ QUESTIONS
     // ----------------------------------------------------
 
@@ -394,6 +585,13 @@ int main() {
 
             mapFeedback =
                 "Explore the city, then press F5 to begin.";
+
+            act2Question = 0;
+            act2CorrectAnswers = 0;
+            act2QuizStarted = false;
+            act2QuestionAnswered = false;
+            act2QuizComplete = false;
+            act2Feedback = "Press F5 to begin the mission quiz.";
         };
 
     // ----------------------------------------------------
@@ -667,6 +865,17 @@ int main() {
 
                         status = "City Knowledge Check started.";
                     }
+                    else if (isActQuizMission())
+                    {
+                        act2Question = 0;
+                        act2CorrectAnswers = 0;
+                        act2QuizStarted = true;
+                        act2QuestionAnswered = false;
+                        act2QuizComplete = false;
+                        act2Feedback = "Choose an answer with keys 1-4.";
+                        algorithmRan = false;
+                        status = "Act 2 knowledge check started.";
+                    }
                     else
                     {
                         algorithmRan = algorithmRunner.run(
@@ -750,6 +959,49 @@ int main() {
 
                         mapFeedback =
                             "Select your answer using keys 1-4.";
+                    }
+                }
+
+                // -----------------------------------------
+                // ACT 2 QUIZ: ANSWERS AND NEXT QUESTION
+                // -----------------------------------------
+                if (isActQuizMission() && act2QuizStarted &&
+                    !act2QuestionAnswered && !act2QuizComplete)
+                {
+                    int selectedOption = 0;
+                    if (event.key.code == sf::Keyboard::Num1 || event.key.code == sf::Keyboard::Numpad1) selectedOption = 1;
+                    else if (event.key.code == sf::Keyboard::Num2 || event.key.code == sf::Keyboard::Numpad2) selectedOption = 2;
+                    else if (event.key.code == sf::Keyboard::Num3 || event.key.code == sf::Keyboard::Numpad3) selectedOption = 3;
+                    else if (event.key.code == sf::Keyboard::Num4 || event.key.code == sf::Keyboard::Numpad4) selectedOption = 4;
+
+                    if (selectedOption != 0)
+                    {
+                        if (selectedOption == getAct2CorrectOption(act2Question))
+                        {
+                            ++act2CorrectAnswers;
+                            act2Feedback = "CORRECT! " + getAct2Explanation(act2Question);
+                        }
+                        else
+                        {
+                            act2Feedback = "NOT QUITE. " + getAct2Explanation(act2Question);
+                        }
+                        act2QuestionAnswered = true;
+                    }
+                }
+
+                if (isActQuizMission() && act2QuizStarted &&
+                    act2QuestionAnswered && event.key.code == sf::Keyboard::Enter)
+                {
+                    if (act2Question >= 4)
+                    {
+                        act2QuizComplete = true;
+                        act2Feedback = "Mission knowledge check complete.";
+                    }
+                    else
+                    {
+                        ++act2Question;
+                        act2QuestionAnswered = false;
+                        act2Feedback = "Choose an answer with keys 1-4.";
                     }
                 }
 
@@ -1702,6 +1954,37 @@ int main() {
         }
 
         // =================================================
+        // ACT 2: INTERACTIVE QUIZ FOR MISSIONS 3 & 4
+        // =================================================
+        else if (isActQuizMission())
+        {
+            drawText("ACT 2 KNOWLEDGE CHECK", 14, sf::Vector2f(978.f, 455.f), sf::Color(255, 105, 122));
+            if (!act2QuizStarted)
+            {
+                drawWrappedText("Press F5 to begin. Answer the algorithm questions using 1-4.", 12, 978.f, 485.f, 36, 18.f, GameHelper::CYAN);
+            }
+            else if (!act2QuizComplete)
+            {
+                drawText("QUESTION " + std::to_string(act2Question + 1) + " / 5", 12, sf::Vector2f(978.f, 482.f), GameHelper::CYAN);
+                drawWrappedText(getAct2Question(act2Question), 11, 978.f, 505.f, 36, 16.f, sf::Color::White);
+                for (int i = 1; i <= 4; ++i)
+                {
+                    drawWrappedText(std::to_string(i) + ". " + getAct2Option(act2Question, i), 10, 978.f, 552.f + (i - 1) * 27.f, 36, 14.f, sf::Color(215, 225, 233));
+                }
+                drawWrappedText(act2Feedback, 10, 978.f, 640.f, 36, 14.f, act2QuestionAnswered ? GameHelper::GOLD : GameHelper::CYAN);
+                if (act2QuestionAnswered)
+                    drawText("ENTER: next question", 10, sf::Vector2f(978.f, 674.f), GameHelper::GOLD);
+            }
+            else
+            {
+                drawText("KNOWLEDGE CHECK COMPLETE", 12, sf::Vector2f(978.f, 490.f), GameHelper::GOLD);
+                drawText("Correct: " + std::to_string(act2CorrectAnswers) + " / 5", 14, sf::Vector2f(978.f, 520.f), GameHelper::CYAN);
+                drawWrappedText(act2Feedback, 10, 978.f, 550.f, 36, 15.f, sf::Color::White);
+                drawText("Press R to try again.", 11, sf::Vector2f(978.f, 610.f), GameHelper::GOLD);
+            }
+        }
+
+        // =================================================
         // MISSIONS 2-10: ORIGINAL ALGORITHM REPORT
         // =================================================
 
@@ -1794,6 +2077,15 @@ int main() {
             drawText(
                 "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   R: RESTART   |   ESC: EXIT",
                 11,
+                sf::Vector2f(20.f, 694.f),
+                sf::Color(155, 190, 205)
+            );
+        }
+        else if (isActQuizMission())
+        {
+            drawText(
+                "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   PAGE UP/DOWN: MISSIONS   |   R: RESTART   |   ESC: EXIT",
+                10,
                 sf::Vector2f(20.f, 694.f),
                 sf::Color(155, 190, 205)
             );
