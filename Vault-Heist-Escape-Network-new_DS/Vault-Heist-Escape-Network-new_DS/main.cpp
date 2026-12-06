@@ -7,18 +7,15 @@
 #include <sstream>
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
-
 namespace {
     constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
     constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
     constexpr float GRAPH_TOP = 175.f, GRAPH_BOTTOM = 570.f;
     constexpr float NODE_RADIUS = 27.f;
-
     const sf::Color INK(13, 19, 29);
     const sf::Color PANEL(19, 29, 42);
     const sf::Color GOLD(255, 197, 83);
     const sf::Color CYAN(87, 220, 222);
-
     sf::Vector2f mapPoint(
         const Vertex& v,
         float minX,
@@ -39,7 +36,6 @@ namespace {
             GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
         };
     }
-
     float distance(sf::Vector2f a, sf::Vector2f b) {
         float x = a.x - b.x;
         float y = a.y - b.y;
