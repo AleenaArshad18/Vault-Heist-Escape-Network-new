@@ -925,7 +925,7 @@ bool Graph::hasCycleDFS(
     return false;
 }
 
-bool Graph::hasCycleUndirected(EventRecorder* recorder) 
+bool Graph::hasCycleUndirected(EventRecorder* recorder)
 {
     if (!hasOnlyUndirectedEdges())
     {
