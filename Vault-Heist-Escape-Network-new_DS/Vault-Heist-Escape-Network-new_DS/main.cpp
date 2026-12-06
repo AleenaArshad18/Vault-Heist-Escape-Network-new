@@ -1,23 +1,36 @@
+
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
-#include <algorithm>
 #include <cmath>
 #include <string>
-#include <vector>
-#include <sstream>
+
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
 
-namespace {
-    constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
-    constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
-    constexpr float GRAPH_TOP = 175.f, GRAPH_BOTTOM = 570.f;
-    constexpr float NODE_RADIUS = 27.f;
+namespace
+{
+    const unsigned WINDOW_W = 1280;
+    const unsigned WINDOW_H = 720;
+
+    const float GRAPH_LEFT = 105.f;
+    const float GRAPH_RIGHT = 870.f;
+    const float GRAPH_TOP = 175.f;
+    const float GRAPH_BOTTOM = 570.f;
+    const float NODE_RADIUS = 27.f;
 
     const sf::Color INK(13, 19, 29);
-    const sf::Color PANEL(19, 29, 42);
     const sf::Color GOLD(255, 197, 83);
     const sf::Color CYAN(87, 220, 222);
+
+    float minFloat(float a, float b)
+    {
+        return a < b ? a : b;
+    }
+
+    float maxFloat(float a, float b)
+    {
+        return a > b ? a : b;
+    }
 
     sf::Vector2f mapPoint(
         const Vertex& v,
@@ -25,39 +38,52 @@ namespace {
         float maxX,
         float minY,
         float maxY
-    ) {
-        float x = (maxX > minX)
-            ? (v.x - minX) / (maxX - minX)
-            : .5f;
+    )
+    {
+        float x = 0.5f;
+        float y = 0.5f;
 
-        float y = (maxY > minY)
-            ? (v.y - minY) / (maxY - minY)
-            : .5f;
+        if (maxX > minX)
+            x = (v.x - minX) / (maxX - minX);
 
-        return {
-            GRAPH_LEFT + 65.f + x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
-            GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
-        };
+        if (maxY > minY)
+            y = (v.y - minY) / (maxY - minY);
+
+        return sf::Vector2f(
+            GRAPH_LEFT + 65.f +
+            x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
+
+            GRAPH_TOP + 45.f +
+            y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
+        );
     }
 
-    float distance(sf::Vector2f a, sf::Vector2f b) {
+    float distance(sf::Vector2f a, sf::Vector2f b)
+    {
         float x = a.x - b.x;
         float y = a.y - b.y;
 
         return std::sqrt(x * x + y * y);
     }
 
-    bool edgeAllows(const Graph* graph, int fromID, int toID) {
+    bool edgeAllows(
+        const Graph* graph,
+        int fromID,
+        int toID
+    )
+    {
         if (!graph)
             return false;
 
-        for (int i = 0; i < graph->getEdgeCount(); ++i) {
+        for (int i = 0; i < graph->getEdgeCount(); i++)
+        {
             const Edge* e = graph->getEdgeAt(i);
 
             if (!e)
                 continue;
 
-            if (e->fromID == fromID && e->toID == toID)
+            if (e->fromID == fromID &&
+                e->toID == toID)
                 return true;
 
             if (!e->directed &&
@@ -70,7 +96,8 @@ namespace {
     }
 }
 
-int main() {
+int main()
+{
     sf::RenderWindow window(
         sf::VideoMode(WINDOW_W, WINDOW_H),
         "VAULT HEIST | ESCAPE NETWORK",
@@ -79,46 +106,84 @@ int main() {
 
     window.setFramerateLimit(60);
 
-    // Background music: place the converted song at assets/audio/jingle_bells.ogg.
+    // ----------------------------------------------------
+    // BACKGROUND MUSIC
+    // ----------------------------------------------------
+
     sf::Music christmasMusic;
-    if (christmasMusic.openFromFile("assets/audio/jingle_bells.ogg")) {
+
+    if (christmasMusic.openFromFile(
+        "assets/audio/jingle_bells.ogg"))
+    {
         christmasMusic.setLoop(true);
         christmasMusic.setVolume(35.f);
         christmasMusic.play();
     }
 
+    // ----------------------------------------------------
+    // FONT
+    // ----------------------------------------------------
+
     sf::Font font;
+
     bool fontLoaded = font.loadFromFile(
         "C:/Windows/Fonts/georgiab.ttf"
     );
-    if (!fontLoaded) {
-        fontLoaded = font.loadFromFile("C:/Windows/Fonts/arial.ttf");
+
+    if (!fontLoaded)
+    {
+        fontLoaded = font.loadFromFile(
+            "C:/Windows/Fonts/arial.ttf"
+        );
     }
 
-    sf::Texture walkTexture, idleTexture, backgroundTexture;
+    // ----------------------------------------------------
+    // BACKGROUND IMAGE
+    // ----------------------------------------------------
+
+    sf::Texture backgroundTexture;
     sf::Sprite backgroundSprite;
-    const bool backgroundLoaded = backgroundTexture.loadFromFile("assets/winter_bg.png");
-    if (backgroundLoaded) {
+
+    bool backgroundLoaded =
+        backgroundTexture.loadFromFile(
+            "assets/winter_bg.png"
+        );
+
+    if (backgroundLoaded)
+    {
         backgroundSprite.setTexture(backgroundTexture);
+
         backgroundSprite.setScale(
             (float)WINDOW_W / backgroundTexture.getSize().x,
             (float)WINDOW_H / backgroundTexture.getSize().y
         );
     }
 
-    const bool walkLoaded = walkTexture.loadFromFile(
+    // ----------------------------------------------------
+    // CHARACTER SPRITES
+    // ----------------------------------------------------
+
+    sf::Texture walkTexture;
+    sf::Texture idleTexture;
+
+    bool walkLoaded = walkTexture.loadFromFile(
         "assets/characters/GraveRobber_walk.png"
     );
 
-    const bool idleLoaded = idleTexture.loadFromFile(
+    bool idleLoaded = idleTexture.loadFromFile(
         "assets/characters/GraveRobber_idle.png"
     );
 
     sf::Sprite character;
 
+    // ----------------------------------------------------
+    // LEVEL AND GRAPH
+    // ----------------------------------------------------
+
     LevelManager levels;
 
     int mission = 1;
+
     levels.loadMission(mission);
 
     const Graph* graph = levels.getCurrentGraph();
@@ -126,15 +191,18 @@ int main() {
     int currentVertex = 0;
     int previousVertex = -1;
 
-    std::vector<int> visited;
+    // No vector: use a fixed array for visited vertices.
+    int visited[100];
+    int visitedCount = 0;
 
     sf::Vector2f actorPos;
-    sf::Vector2f moveStart, moveEnd;
+    sf::Vector2f moveStart;
+    sf::Vector2f moveEnd;
 
     bool travelling = false;
 
     float moveTime = 0.f;
-    float moveDuration = .48f;
+    float moveDuration = 0.48f;
 
     float animTime = 0.f;
 
@@ -143,97 +211,241 @@ int main() {
 
     bool faceLeft = false;
 
+    // ----------------------------------------------------
+    // ALGORITHM EXECUTION
+    // ----------------------------------------------------
+
     std::string status =
         "Choose a connected district and leave your trail in the snow.";
+
     EventRecorder algorithmEvents;
     AlgorithmRunner algorithmRunner;
+
     int eventStep = -1;
+
     bool algorithmRan = false;
-    std::string algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
 
-    auto getVertex = [&](int id) -> const Vertex* {
-        if (!graph)
-            return nullptr;
+    std::string algorithmSummary =
+        "Press F5 to run this mission's algorithm; F6 steps through events.";
 
-        for (int i = 0; i < graph->getVertexCount(); ++i) {
-            const Vertex* v = graph->getVertexAt(i);
+    // ----------------------------------------------------
+    // LEVEL 1: QUIZ VARIABLES
+    // ----------------------------------------------------
 
-            if (v && v->id == id)
-                return v;
-        }
+    int mapQuestion = 0;
+    int mapCorrectAnswers = 0;
 
-        return nullptr;
+    bool mapQuizStarted = false;
+    bool mapQuestionAnswered = false;
+    bool mapQuizComplete = false;
+
+    std::string mapFeedback =
+        "Explore the city, then press F5 to begin.";
+
+    // ----------------------------------------------------
+    // LEVEL 1: QUIZ QUESTIONS
+    // ----------------------------------------------------
+
+    auto getMapQuestion = [&](int q) -> std::string
+        {
+            if (q == 0)
+                return "What is the degree of Vault?";
+
+            if (q == 1)
+                return "Which districts neighbour Bank?";
+
+            if (q == 2)
+                return "What is Matrix[Vault][Airport]?";
+
+            if (q == 3)
+                return "What is the weight of the direct edge between Museum and Airport?";
+
+            return "Which representation stores each vertex's neighbours?";
         };
 
-    auto bounds = [&]() {
-        float minX = 0, maxX = 0;
-        float minY = 0, maxY = 0;
-
-        if (graph && graph->getVertexCount() > 0) {
-            const Vertex* v = graph->getVertexAt(0);
-
-            minX = maxX = v->x;
-            minY = maxY = v->y;
-
-            for (int i = 1; i < graph->getVertexCount(); ++i) {
-                v = graph->getVertexAt(i);
-
-                minX = std::min(minX, v->x);
-                maxX = std::max(maxX, v->x);
-
-                minY = std::min(minY, v->y);
-                maxY = std::max(maxY, v->y);
+    auto getMapOption = [&](int q, int option) -> std::string
+        {
+            if (q == 0)
+            {
+                if (option == 1) return "2";
+                if (option == 2) return "3";
+                if (option == 3) return "4";
+                return "5";
             }
-        }
 
-        return std::vector<float>{
-            minX, maxX, minY, maxY
+            if (q == 1)
+            {
+                if (option == 1) return "Vault and Airport";
+                if (option == 2) return "Vault and Safehouse";
+                if (option == 3) return "Airport and Museum";
+                return "Vault and Museum";
+            }
+
+            if (q == 2)
+            {
+                if (option == 1) return "0";
+                if (option == 2) return "1";
+                if (option == 3) return "4";
+                return "5";
+            }
+
+            if (q == 3)
+            {
+                if (option == 1) return "1";
+                if (option == 2) return "2";
+                if (option == 3) return "3";
+                return "4";
+            }
+
+            if (option == 1) return "Adjacency matrix";
+            if (option == 2) return "Adjacency list";
+            if (option == 3) return "Edge list";
+
+            return "Degree table";
         };
+
+    auto getMapCorrectOption = [&](int q) -> int
+        {
+            if (q == 0) return 2;
+            if (q == 1) return 2;
+            if (q == 2) return 3;
+            if (q == 3) return 1;
+
+            return 2;
         };
 
-    auto screenPos = [&](const Vertex* v) {
-        auto b = bounds();
+    auto getMapExplanation = [&](int q) -> std::string
+        {
+            if (q == 0)
+                return "Vault connects to Bank, Airport and Museum.";
 
-        return v
-            ? mapPoint(*v, b[0], b[1], b[2], b[3])
-            : sf::Vector2f(GRAPH_LEFT, GRAPH_TOP);
+            if (q == 1)
+                return "Bank connects to Vault and Safehouse.";
+
+            if (q == 2)
+                return "The Vault-Airport edge has weight 4.";
+
+            if (q == 3)
+                return "Airport and Museum are directly connected by an edge with weight 1.";
+
+            return "An adjacency list stores each vertex's neighbours.";
         };
 
-    auto resetMission = [&]() {
-        levels.loadMission(mission);
+    // ----------------------------------------------------
+    // FIND VERTEX BY ID
+    // ----------------------------------------------------
 
-        graph = levels.getCurrentGraph();
+    auto getVertex = [&](int id) -> const Vertex*
+        {
+            if (!graph)
+                return nullptr;
 
-        currentVertex = 0;
-        previousVertex = -1;
+            for (int i = 0; i < graph->getVertexCount(); i++)
+            {
+                const Vertex* v = graph->getVertexAt(i);
 
-        visited.clear();
-        visited.push_back(currentVertex);
+                if (v && v->id == id)
+                    return v;
+            }
 
-        travelling = false;
-        moveTime = 0.f;
-
-        const Vertex* start = getVertex(currentVertex);
-
-        actorPos = screenPos(start);
-
-        status = "Fresh snowfall. Find the connected route out of the Vault.";
-        algorithmEvents.clear();
-        eventStep = -1;
-        algorithmRan = false;
-        algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
+            return nullptr;
         };
+
+    // ----------------------------------------------------
+    // FIND SCREEN POSITION OF A VERTEX
+    // ----------------------------------------------------
+
+    auto screenPos = [&](const Vertex* v) -> sf::Vector2f
+        {
+            if (!v || !graph || graph->getVertexCount() == 0)
+                return sf::Vector2f(GRAPH_LEFT, GRAPH_TOP);
+
+            const Vertex* first = graph->getVertexAt(0);
+
+            float minX = first->x;
+            float maxX = first->x;
+            float minY = first->y;
+            float maxY = first->y;
+
+            for (int i = 1; i < graph->getVertexCount(); i++)
+            {
+                const Vertex* current = graph->getVertexAt(i);
+
+                if (!current)
+                    continue;
+
+                minX = minFloat(minX, current->x);
+                maxX = maxFloat(maxX, current->x);
+
+                minY = minFloat(minY, current->y);
+                maxY = maxFloat(maxY, current->y);
+            }
+
+            return mapPoint(*v, minX, maxX, minY, maxY);
+        };
+
+    // ----------------------------------------------------
+    // RESET MISSION
+    // ----------------------------------------------------
+
+    auto resetMission = [&]()
+        {
+            levels.loadMission(mission);
+
+            graph = levels.getCurrentGraph();
+
+            currentVertex = 0;
+            previousVertex = -1;
+
+            visitedCount = 0;
+            visited[visitedCount++] = currentVertex;
+
+            travelling = false;
+            moveTime = 0.f;
+
+            const Vertex* start = getVertex(currentVertex);
+
+            actorPos = screenPos(start);
+
+            status =
+                "Fresh snowfall. Find the connected route out of the Vault.";
+
+            algorithmEvents.clear();
+
+            eventStep = -1;
+            algorithmRan = false;
+
+            algorithmSummary =
+                "Press F5 to run this mission's algorithm; F6 steps through events.";
+
+            // Reset Mission 1 quiz.
+            mapQuestion = 0;
+            mapCorrectAnswers = 0;
+
+            mapQuizStarted = false;
+            mapQuestionAnswered = false;
+            mapQuizComplete = false;
+
+            mapFeedback =
+                "Explore the city, then press F5 to begin.";
+        };
+
+    // ----------------------------------------------------
+    // DRAW TEXT
+    // ----------------------------------------------------
 
     auto drawText = [&](
         const std::string& s,
         unsigned size,
         sf::Vector2f p,
         sf::Color c = sf::Color::White
-        ) {
+        )
+        {
             if (!fontLoaded)
                 return;
 
             sf::Text t(s, font, size);
+
             t.setStyle(sf::Text::Bold);
             t.setOutlineThickness(0.7f);
             t.setOutlineColor(sf::Color(4, 14, 27, 220));
@@ -244,169 +456,452 @@ int main() {
             window.draw(t);
         };
 
-    auto wasVisited = [&](int id) {
-        return std::find(
-            visited.begin(),
-            visited.end(),
-            id
-        ) != visited.end();
-        };
+    // ----------------------------------------------------
+    // DRAW WRAPPED TEXT
+    // Replaces stringstream-based wrapping.
+    // ----------------------------------------------------
 
-    auto moveToVertex = [&](int targetID) {
-        if (travelling)
-            return;
+    auto drawWrappedText = [&](
+        const std::string& content,
+        unsigned size,
+        float x,
+        float y,
+        int maxCharacters,
+        float lineGap,
+        sf::Color color
+        )
+        {
+            std::string line;
+            std::string word;
 
-        const Vertex* target = getVertex(targetID);
-        if (!target || targetID == currentVertex)
-            return;
+            for (int i = 0; i <= (int)content.size(); i++)
+            {
+                char ch = ' ';
 
-        if (!edgeAllows(graph, currentVertex, targetID)) {
-            status = "No permitted street connects in that direction.";
-            return;
-        }
+                if (i < (int)content.size())
+                    ch = content[i];
 
-        previousVertex = currentVertex;
-        currentVertex = targetID;
+                if (ch != ' ' && ch != '\n' && i < (int)content.size())
+                {
+                    word += ch;
+                }
+                else
+                {
+                    if (!word.empty())
+                    {
+                        if (!line.empty() &&
+                            (int)(line.size() + word.size() + 1) > maxCharacters)
+                        {
+                            drawText(line, size, sf::Vector2f(x, y), color);
 
-        if (!wasVisited(currentVertex))
-            visited.push_back(currentVertex);
+                            y += lineGap;
+                            line.clear();
+                        }
 
-        moveStart = actorPos;
-        moveEnd = screenPos(target);
-        moveTime = 0.f;
-        travelling = true;
-        faceLeft = moveEnd.x < moveStart.x;
+                        if (!line.empty())
+                            line += " ";
 
-        status = "Traversing edge: " + std::to_string(previousVertex) +
-            " -> " + std::to_string(currentVertex) + ".";
-        };
+                        line += word;
+                        word.clear();
+                    }
 
-    auto moveInDirection = [&](int dx, int dy) {
-        if (!graph || travelling)
-            return;
+                    if (ch == '\n')
+                    {
+                        if (!line.empty())
+                        {
+                            drawText(line, size, sf::Vector2f(x, y), color);
+                            line.clear();
+                        }
 
-        const Vertex* current = getVertex(currentVertex);
-        if (!current)
-            return;
-
-        const Vertex* best = nullptr;
-        float bestScore = 1.0e30f;
-
-        for (int i = 0; i < graph->getVertexCount(); ++i) {
-            const Vertex* candidate = graph->getVertexAt(i);
-            if (!candidate || candidate->id == currentVertex)
-                continue;
-            if (!edgeAllows(graph, currentVertex, candidate->id))
-                continue;
-
-            float vx = candidate->x - current->x;
-            float vy = candidate->y - current->y;
-
-            if (dx < 0 && vx >= 0) continue;
-            if (dx > 0 && vx <= 0) continue;
-            if (dy < 0 && vy >= 0) continue;
-            if (dy > 0 && vy <= 0) continue;
-
-            float score = vx * vx + vy * vy;
-            if (score < bestScore) {
-                bestScore = score;
-                best = candidate;
+                        y += lineGap;
+                    }
+                }
             }
-        }
 
-        if (best)
-            moveToVertex(best->id);
-        else
-            status = "No connected district in that direction.";
+            if (!line.empty())
+                drawText(line, size, sf::Vector2f(x, y), color);
         };
+
+    // ----------------------------------------------------
+    // CHECK IF A VERTEX WAS VISITED
+    // ----------------------------------------------------
+
+    auto wasVisited = [&](int id) -> bool
+        {
+            for (int i = 0; i < visitedCount; i++)
+            {
+                if (visited[i] == id)
+                    return true;
+            }
+
+            return false;
+        };
+
+    // ----------------------------------------------------
+    // MOVE CHARACTER TO A CONNECTED VERTEX
+    // ----------------------------------------------------
+
+    auto moveToVertex = [&](int targetID)
+        {
+            if (travelling)
+                return;
+
+            const Vertex* target = getVertex(targetID);
+
+            if (!target || targetID == currentVertex)
+                return;
+
+            if (!edgeAllows(graph, currentVertex, targetID))
+            {
+                status =
+                    "No permitted street connects in that direction.";
+
+                return;
+            }
+
+            previousVertex = currentVertex;
+            currentVertex = targetID;
+
+            if (!wasVisited(currentVertex) && visitedCount < 100)
+            {
+                visited[visitedCount++] = currentVertex;
+            }
+
+            moveStart = actorPos;
+            moveEnd = screenPos(target);
+
+            moveTime = 0.f;
+            travelling = true;
+
+            faceLeft = moveEnd.x < moveStart.x;
+
+            status =
+                "Traversing edge: " +
+                std::to_string(previousVertex) +
+                " -> " +
+                std::to_string(currentVertex) +
+                ".";
+        };
+
+    // ----------------------------------------------------
+    // MOVEMENT USING ARROW KEYS OR WASD
+    // ----------------------------------------------------
+
+    auto moveInDirection = [&](int dx, int dy)
+        {
+            if (!graph || travelling)
+                return;
+
+            const Vertex* current = getVertex(currentVertex);
+
+            if (!current)
+                return;
+
+            const Vertex* best = nullptr;
+
+            float bestScore = 1.0e30f;
+
+            for (int i = 0; i < graph->getVertexCount(); i++)
+            {
+                const Vertex* candidate = graph->getVertexAt(i);
+
+                if (!candidate || candidate->id == currentVertex)
+                    continue;
+
+                if (!edgeAllows(graph, currentVertex, candidate->id))
+                    continue;
+
+                float vx = candidate->x - current->x;
+                float vy = candidate->y - current->y;
+
+                if (dx < 0 && vx >= 0) continue;
+                if (dx > 0 && vx <= 0) continue;
+
+                if (dy < 0 && vy >= 0) continue;
+                if (dy > 0 && vy <= 0) continue;
+
+                float score = vx * vx + vy * vy;
+
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = candidate;
+                }
+            }
+
+            if (best)
+                moveToVertex(best->id);
+            else
+                status = "No connected district in that direction.";
+        };
+
+    // ----------------------------------------------------
+    // INITIALIZE MISSION
+    // ----------------------------------------------------
 
     resetMission();
 
     sf::Clock clock;
 
-    while (window.isOpen()) {
-        float dt = std::min(
-            clock.restart().asSeconds(),
-            .04f
-        );
+    // ====================================================
+    // MAIN GAME LOOP
+    // ====================================================
+
+    while (window.isOpen())
+    {
+        float dt = clock.restart().asSeconds();
+
+        if (dt > 0.04f)
+            dt = 0.04f;
 
         sf::Event event;
 
-        while (window.pollEvent(event)) {
+        // =================================================
+        // EVENTS
+        // =================================================
+
+        while (window.pollEvent(event))
+        {
             if (event.type == sf::Event::Closed)
                 window.close();
 
-            if (event.type == sf::Event::KeyPressed) {
+            if (event.type == sf::Event::KeyPressed)
+            {
+                // -----------------------------------------
+                // EXIT
+                // -----------------------------------------
+
                 if (event.key.code == sf::Keyboard::Escape)
                     window.close();
+
+                // -----------------------------------------
+                // RESTART
+                // -----------------------------------------
 
                 if (event.key.code == sf::Keyboard::R)
                     resetMission();
 
-                if (event.key.code == sf::Keyboard::F5) {
-                    algorithmRan = algorithmRunner.run(*graph, mission, algorithmEvents, algorithmSummary);
-                    eventStep = -1;
-                    status = algorithmSummary;
+                // -----------------------------------------
+                // F5: START QUIZ OR RUN ALGORITHM
+                // -----------------------------------------
+
+                if (event.key.code == sf::Keyboard::F5)
+                {
+                    if (mission == 1)
+                    {
+                        mapQuestion = 0;
+                        mapCorrectAnswers = 0;
+
+                        mapQuizStarted = true;
+                        mapQuestionAnswered = false;
+                        mapQuizComplete = false;
+
+                        mapFeedback =
+                            "Select your answer using keys 1-4.";
+
+                        status = "City Knowledge Check started.";
+                    }
+                    else
+                    {
+                        algorithmRan = algorithmRunner.run(
+                            *graph,
+                            mission,
+                            algorithmEvents,
+                            algorithmSummary
+                        );
+
+                        eventStep = -1;
+                        status = algorithmSummary;
+                    }
                 }
-                if (event.key.code == sf::Keyboard::F6 && algorithmEvents.getEventCount() > 0) {
-                    if (eventStep + 1 < algorithmEvents.getEventCount()) ++eventStep;
-                    const AlgorithmEvent* e = algorithmEvents.getEventAt(eventStep);
-                    if (e) status = "Step " + std::to_string(eventStep + 1) + "/" +
-                        std::to_string(algorithmEvents.getEventCount()) + ": " + e->message;
+
+                // -----------------------------------------
+                // LEVEL 1: ANSWER SELECTION
+                // -----------------------------------------
+
+                if (mission == 1 &&
+                    mapQuizStarted &&
+                    !mapQuestionAnswered &&
+                    !mapQuizComplete)
+                {
+                    int selectedOption = 0;
+
+                    if (event.key.code == sf::Keyboard::Num1)
+                        selectedOption = 1;
+
+                    else if (event.key.code == sf::Keyboard::Num2)
+                        selectedOption = 2;
+
+                    else if (event.key.code == sf::Keyboard::Num3)
+                        selectedOption = 3;
+
+                    else if (event.key.code == sf::Keyboard::Num4)
+                        selectedOption = 4;
+
+                    if (selectedOption != 0)
+                    {
+                        if (selectedOption ==
+                            getMapCorrectOption(mapQuestion))
+                        {
+                            mapCorrectAnswers++;
+
+                            mapFeedback =
+                                "CORRECT! " +
+                                getMapExplanation(mapQuestion);
+                        }
+                        else
+                        {
+                            mapFeedback =
+                                "INCORRECT! " +
+                                getMapExplanation(mapQuestion);
+                        }
+
+                        mapQuestionAnswered = true;
+                    }
                 }
+
+                // -----------------------------------------
+                // LEVEL 1: NEXT QUESTION
+                // -----------------------------------------
+
+                if (mission == 1 &&
+                    mapQuizStarted &&
+                    mapQuestionAnswered &&
+                    event.key.code == sf::Keyboard::Enter)
+                {
+                    if (mapQuestion == 4)
+                    {
+                        mapQuizComplete = true;
+
+                        mapFeedback =
+                            "Knowledge Check completed!";
+                    }
+                    else
+                    {
+                        mapQuestion++;
+
+                        mapQuestionAnswered = false;
+
+                        mapFeedback =
+                            "Select your answer using keys 1-4.";
+                    }
+                }
+
+                // -----------------------------------------
+                // F6: STEP THROUGH ALGORITHM EVENTS
+                // Missions 2-10 only.
+                // -----------------------------------------
+
+                if (event.key.code == sf::Keyboard::F6 &&
+                    mission != 1 &&
+                    algorithmEvents.getEventCount() > 0)
+                {
+                    if (eventStep + 1 <
+                        algorithmEvents.getEventCount())
+                    {
+                        eventStep++;
+                    }
+
+                    const AlgorithmEvent* e =
+                        algorithmEvents.getEventAt(eventStep);
+
+                    if (e)
+                    {
+                        status =
+                            "Step " +
+                            std::to_string(eventStep + 1) +
+                            "/" +
+                            std::to_string(
+                                algorithmEvents.getEventCount()
+                            ) +
+                            ": " +
+                            e->message;
+                    }
+                }
+
+                // -----------------------------------------
+                // CHARACTER MOVEMENT
+                // -----------------------------------------
 
                 if (event.key.code == sf::Keyboard::Up ||
                     event.key.code == sf::Keyboard::W)
+                {
                     moveInDirection(0, -1);
+                }
 
                 if (event.key.code == sf::Keyboard::Down ||
                     event.key.code == sf::Keyboard::S)
+                {
                     moveInDirection(0, 1);
+                }
 
                 if (event.key.code == sf::Keyboard::Left ||
                     event.key.code == sf::Keyboard::A)
+                {
                     moveInDirection(-1, 0);
+                }
 
                 if (event.key.code == sf::Keyboard::Right ||
                     event.key.code == sf::Keyboard::D)
+                {
                     moveInDirection(1, 0);
+                }
+
+                // -----------------------------------------
+                // CHANGE MISSION WITH PAGE UP / PAGE DOWN
+                // -----------------------------------------
 
                 if (event.key.code == sf::Keyboard::PageDown &&
-                    mission < levels.getMissionCount()) {
-                    ++mission;
+                    mission < levels.getMissionCount())
+                {
+                    mission++;
                     resetMission();
                 }
 
-                if (event.key.code == sf::Keyboard::PageUp && mission > 1) {
-                    --mission;
+                if (event.key.code == sf::Keyboard::PageUp &&
+                    mission > 1)
+                {
+                    mission--;
                     resetMission();
                 }
 
-                if (event.key.code >= sf::Keyboard::Num1 &&
-                    event.key.code <= sf::Keyboard::Num9) {
+                // -----------------------------------------
+                // NUMBER KEYS TO CHANGE MISSION
+                // Disabled while Mission 1 quiz is active.
+                // -----------------------------------------
 
+                if (!(mission == 1 && mapQuizStarted) &&
+                    event.key.code >= sf::Keyboard::Num1 &&
+                    event.key.code <= sf::Keyboard::Num9)
+                {
                     int n =
                         int(event.key.code) -
                         int(sf::Keyboard::Num1) + 1;
 
-                    if (n <= levels.getMissionCount()) {
+                    if (n <= levels.getMissionCount())
+                    {
                         mission = n;
                         resetMission();
                     }
                 }
 
-                if (event.key.code == sf::Keyboard::Num0 &&
-                    levels.getMissionCount() >= 10) {
-
+                if (!(mission == 1 && mapQuizStarted) &&
+                    event.key.code == sf::Keyboard::Num0 &&
+                    levels.getMissionCount() >= 10)
+                {
                     mission = 10;
                     resetMission();
                 }
             }
 
+            // =================================================
+            // MOUSE CLICK MOVEMENT
+            // =================================================
+
             if (event.type == sf::Event::MouseButtonPressed &&
                 event.mouseButton.button == sf::Mouse::Left &&
-                !travelling) {
-
+                !travelling)
+            {
                 sf::Vector2f mouse(
                     (float)event.mouseButton.x,
                     (float)event.mouseButton.y
@@ -414,8 +909,8 @@ int main() {
 
                 for (int i = 0;
                     graph && i < graph->getVertexCount();
-                    ++i) {
-
+                    i++)
+                {
                     const Vertex* v = graph->getVertexAt(i);
 
                     if (!v)
@@ -423,11 +918,13 @@ int main() {
 
                     sf::Vector2f p = screenPos(v);
 
-                    if (distance(mouse, p) <= NODE_RADIUS + 8.f) {
-
-                        if (v->id == currentVertex) {
+                    if (distance(mouse, p) <= NODE_RADIUS + 8.f)
+                    {
+                        if (v->id == currentVertex)
+                        {
                             status =
                                 "You are already at this district.";
+
                             break;
                         }
 
@@ -435,8 +932,11 @@ int main() {
                             graph,
                             currentVertex,
                             v->id
-                        )) {
-                            status = "No permitted street connects these districts. Follow the graph edges.";
+                        ))
+                        {
+                            status =
+                                "No permitted street connects these districts. Follow the graph edges.";
+
                             break;
                         }
 
@@ -448,13 +948,18 @@ int main() {
             }
         }
 
-        if (travelling) {
+        // =================================================
+        // CHARACTER ANIMATION
+        // =================================================
+
+        if (travelling)
+        {
             moveTime += dt;
 
-            float t = std::min(
-                1.f,
-                moveTime / moveDuration
-            );
+            float t = moveTime / moveDuration;
+
+            if (t > 1.f)
+                t = 1.f;
 
             t = t * t * (3.f - 2.f * t);
 
@@ -463,13 +968,16 @@ int main() {
 
             animTime += dt;
 
-            if (animTime >= .095f) {
+            if (animTime >= 0.095f)
+            {
                 animTime = 0.f;
                 walkFrame = (walkFrame + 1) % 6;
             }
 
-            if (moveTime >= moveDuration) {
+            if (moveTime >= moveDuration)
+            {
                 travelling = false;
+
                 actorPos = moveEnd;
 
                 status =
@@ -478,77 +986,144 @@ int main() {
                     ". Choose the next legal edge.";
             }
         }
-        else {
+        else
+        {
             animTime += dt;
 
-            if (animTime >= .22f) {
+            if (animTime >= 0.22f)
+            {
                 animTime = 0.f;
                 idleFrame = (idleFrame + 1) % 4;
             }
         }
 
+        // =================================================
+        // DRAWING
+        // =================================================
+
         window.clear(INK);
 
-        // Christmas village background (assets/winter_bg.png), with a neon-city fallback.
-        if (backgroundLoaded) {
+        // -------------------------------------------------
+        // BACKGROUND
+        // -------------------------------------------------
+
+        if (backgroundLoaded)
+        {
             window.draw(backgroundSprite);
         }
-        else {
+        else
+        {
             window.clear(sf::Color(8, 13, 25));
 
             sf::CircleShape moon(78.f);
+
             moon.setPosition(760.f, 150.f);
             moon.setFillColor(sf::Color(35, 55, 83, 100));
+
             window.draw(moon);
 
-            // Distant skyline silhouettes.
-            for (int i = 0; i < 18; ++i) {
+            // Distant skyline.
+            for (int i = 0; i < 18; i++)
+            {
                 float w = 42.f + (i % 4) * 17.f;
                 float h = 150.f + (i % 6) * 42.f;
-                sf::RectangleShape building({ w, h });
-                building.setPosition(i * 56.f, 684.f - h);
-                building.setFillColor(sf::Color(12 + (i % 3) * 3, 22 + (i % 4) * 3, 39 + (i % 3) * 5));
+
+                sf::RectangleShape building(
+                    sf::Vector2f(w, h)
+                );
+
+                building.setPosition(
+                    i * 56.f,
+                    684.f - h
+                );
+
+                building.setFillColor(
+                    sf::Color(
+                        12 + (i % 3) * 3,
+                        22 + (i % 4) * 3,
+                        39 + (i % 3) * 5
+                    )
+                );
+
                 window.draw(building);
 
-                for (int j = 0; j < 4; ++j) {
-                    sf::RectangleShape light({ 4.f, 8.f });
-                    light.setPosition(i * 56.f + 9.f + (j % 2) * 13.f, 684.f - h + 18.f + j * 24.f);
-                    light.setFillColor(sf::Color(52, 190, 205, 105));
+                for (int j = 0; j < 4; j++)
+                {
+                    sf::RectangleShape light(
+                        sf::Vector2f(4.f, 8.f)
+                    );
+
+                    light.setPosition(
+                        i * 56.f + 9.f + (j % 2) * 13.f,
+                        684.f - h + 18.f + j * 24.f
+                    );
+
+                    light.setFillColor(
+                        sf::Color(52, 190, 205, 105)
+                    );
+
                     window.draw(light);
                 }
             }
 
-            sf::RectangleShape road({ 950.f, 78.f });
+            sf::RectangleShape road(
+                sf::Vector2f(950.f, 78.f)
+            );
+
             road.setPosition(0.f, 606.f);
             road.setFillColor(sf::Color(8, 12, 20, 230));
+
             window.draw(road);
 
-            for (int i = 0; i < 16; ++i) {
-                sf::RectangleShape dash({ 28.f, 3.f });
+            for (int i = 0; i < 16; i++)
+            {
+                sf::RectangleShape dash(
+                    sf::Vector2f(28.f, 3.f)
+                );
+
                 dash.setPosition(i * 62.f, 644.f);
-                dash.setFillColor(sf::Color(70, 190, 205, 110));
+
+                dash.setFillColor(
+                    sf::Color(70, 190, 205, 110)
+                );
+
                 window.draw(dash);
             }
         }
 
-        // Dark, frosted graph stage: separates the network from the busy winter art.
-        sf::RectangleShape graphStage({ 950.f, WINDOW_H - 148.f });
+        // -------------------------------------------------
+        // GRAPH STAGE
+        // -------------------------------------------------
+
+        sf::RectangleShape graphStage(
+            sf::Vector2f(950.f, WINDOW_H - 148.f)
+        );
+
         graphStage.setPosition(0.f, 112.f);
         graphStage.setFillColor(sf::Color(5, 18, 35, 205));
         graphStage.setOutlineThickness(2.f);
-        graphStage.setOutlineColor(sf::Color(210, 235, 255, 120));
+        graphStage.setOutlineColor(
+            sf::Color(210, 235, 255, 120)
+        );
+
         window.draw(graphStage);
 
-        // Christmas-red accent rail along the graph stage.
-        sf::RectangleShape graphRail({ 5.f, WINDOW_H - 148.f });
+        sf::RectangleShape graphRail(
+            sf::Vector2f(5.f, WINDOW_H - 148.f)
+        );
+
         graphRail.setPosition(944.f, 112.f);
         graphRail.setFillColor(sf::Color(190, 42, 62, 235));
+
         window.draw(graphRail);
 
-        sf::RectangleShape header({
-            (float)WINDOW_W,
-            112.f
-            });
+        // -------------------------------------------------
+        // HEADER
+        // -------------------------------------------------
+
+        sf::RectangleShape header(
+            sf::Vector2f((float)WINDOW_W, 112.f)
+        );
 
         header.setFillColor(
             sf::Color(7, 12, 20, 242)
@@ -556,42 +1131,100 @@ int main() {
 
         window.draw(header);
 
-        // Frosted-glass mission panel with icy trim.
-        sf::RectangleShape sidebar({ 330.f, WINDOW_H - 112.f });
+        // -------------------------------------------------
+        // SIDEBAR
+        // -------------------------------------------------
+
+        sf::RectangleShape sidebar(
+            sf::Vector2f(330.f, WINDOW_H - 112.f)
+        );
+
         sidebar.setPosition(950.f, 112.f);
         sidebar.setFillColor(sf::Color(7, 20, 38, 246));
         sidebar.setOutlineThickness(2.f);
-        sidebar.setOutlineColor(sf::Color(235, 241, 255, 220));
+        sidebar.setOutlineColor(
+            sf::Color(235, 241, 255, 220)
+        );
+
         window.draw(sidebar);
 
-        sf::RectangleShape sidebarTop({ 330.f, 8.f });
+        sf::RectangleShape sidebarTop(
+            sf::Vector2f(330.f, 8.f)
+        );
+
         sidebarTop.setPosition(950.f, 112.f);
         sidebarTop.setFillColor(sf::Color(190, 42, 62));
+
         window.draw(sidebarTop);
 
-        // Snowflake and holly-red accents on the briefing panel.
-        for (int i = 0; i < 5; ++i) {
+        // -------------------------------------------------
+        // SNOWFLAKE DECORATION
+        // -------------------------------------------------
+
+        for (int i = 0; i < 5; i++)
+        {
             sf::CircleShape flake(2.2f);
-            flake.setPosition(1235.f + i * 9.f, 139.f + (i % 2) * 5.f);
-            flake.setFillColor(sf::Color(230, 247, 255, 230));
+
+            flake.setPosition(
+                1235.f + i * 9.f,
+                139.f + (i % 2) * 5.f
+            );
+
+            flake.setFillColor(
+                sf::Color(230, 247, 255, 230)
+            );
+
             window.draw(flake);
         }
-        // Tiny six-point snowflake motif beside the briefing title.
-        sf::Vertex flakeLines[] = {
-            sf::Vertex({1247.f, 164.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1261.f, 164.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1254.f, 157.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1254.f, 171.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1249.f, 159.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1259.f, 169.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1249.f, 169.f}, sf::Color(225, 245, 255)),
-            sf::Vertex({1259.f, 159.f}, sf::Color(225, 245, 255))
+
+        sf::Vertex flakeLines[] =
+        {
+            sf::Vertex(
+                sf::Vector2f(1247.f, 164.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1261.f, 164.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1254.f, 157.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1254.f, 171.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1249.f, 159.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1259.f, 169.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1249.f, 169.f),
+                sf::Color(225, 245, 255)
+            ),
+            sf::Vertex(
+                sf::Vector2f(1259.f, 159.f),
+                sf::Color(225, 245, 255)
+            )
         };
+
         window.draw(flakeLines, 8, sf::Lines);
+
         sf::CircleShape holly(5.f);
+
         holly.setPosition(1218.f, 157.f);
         holly.setFillColor(sf::Color(190, 42, 62));
+
         window.draw(holly);
+
+        // -------------------------------------------------
+        // MISSION HEADER TEXT
+        // -------------------------------------------------
 
         const MissionInfo* info =
             levels.getMissionInfo(mission);
@@ -599,13 +1232,19 @@ int main() {
         drawText(
             "FROSTBOUND HEIST  /  THE WINTER ESCAPE NETWORK",
             27,
-            { 28, 12 },
+            sf::Vector2f(28.f, 12.f),
             GOLD
         );
 
-        sf::RectangleShape headerRule({ 500.f, 2.f });
+        sf::RectangleShape headerRule(
+            sf::Vector2f(500.f, 2.f)
+        );
+
         headerRule.setPosition(30.f, 106.f);
-        headerRule.setFillColor(sf::Color(151, 219, 242, 170));
+        headerRule.setFillColor(
+            sf::Color(151, 219, 242, 170)
+        );
+
         window.draw(headerRule);
 
         drawText(
@@ -615,21 +1254,24 @@ int main() {
             std::to_string(mission) +
             " / 10",
             16,
-            { 30, 52 },
+            sf::Vector2f(30.f, 52.f),
             CYAN
         );
 
         drawText(
             info ? info->title : "Graph Mission",
             24,
-            { 30, 73 }
+            sf::Vector2f(30.f, 73.f)
         );
 
-        // Draw actual graph edges and their data.
+        // =================================================
+        // DRAW GRAPH EDGES
+        // =================================================
+
         for (int i = 0;
             graph && i < graph->getEdgeCount();
-            ++i) {
-
+            i++)
+        {
             const Edge* e = graph->getEdgeAt(i);
 
             if (!e)
@@ -651,32 +1293,41 @@ int main() {
                     currentVertex == e->fromID &&
                     !e->directed);
 
-            sf::Vertex line[2] = {
+            sf::Vertex line[2] =
+            {
                 sf::Vertex(
                     p,
-                    used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
-                ),                sf::Vertex(
+                    used
+                    ? sf::Color(255, 218, 145)
+                    : sf::Color(185, 235, 255)
+                ),
+
+                sf::Vertex(
                     q,
-                    used ? sf::Color(255, 218, 145) : sf::Color(185, 235, 255)
+                    used
+                    ? sf::Color(255, 218, 145)
+                    : sf::Color(185, 235, 255)
                 )
             };
 
             window.draw(line, 2, sf::Lines);
 
-            sf::Vector2f mid = (p + q) * .5f;
+            sf::Vector2f mid = (p + q) * 0.5f;
 
             sf::CircleShape labelBG(13.f);
 
-            labelBG.setOrigin(13, 13);
+            labelBG.setOrigin(13.f, 13.f);
             labelBG.setPosition(mid);
             labelBG.setFillColor(
                 sf::Color(5, 19, 35, 245)
             );
 
-            labelBG.setOutlineThickness(1);
+            labelBG.setOutlineThickness(1.f);
 
             labelBG.setOutlineColor(
-                used ? sf::Color(255, 218, 145) : sf::Color(190, 42, 62)
+                used
+                ? sf::Color(255, 218, 145)
+                : sf::Color(190, 42, 62)
             );
 
             window.draw(labelBG);
@@ -689,22 +1340,25 @@ int main() {
             drawText(
                 label,
                 12,
-                { mid.x - 12.f, mid.y - 8.f },
+                sf::Vector2f(mid.x - 12.f, mid.y - 8.f),
                 used ? GOLD : sf::Color(210, 222, 231)
             );
 
-            if (e->directed) {
+            // Directed edge arrow.
+            if (e->directed)
+            {
                 sf::Vector2f d = q - p;
 
                 float len = std::sqrt(
                     d.x * d.x + d.y * d.y
                 );
 
-                if (len > 1) {
+                if (len > 1.f)
+                {
                     d /= len;
 
                     sf::Vector2f tip =
-                        q - d * (NODE_RADIUS + 4);
+                        q - d * (NODE_RADIUS + 4.f);
 
                     sf::Vector2f perp(-d.y, d.x);
 
@@ -712,10 +1366,7 @@ int main() {
 
                     arrow.setPointCount(3);
 
-                    arrow.setPoint(
-                        0,
-                        tip
-                    );
+                    arrow.setPoint(0, tip);
 
                     arrow.setPoint(
                         1,
@@ -738,11 +1389,14 @@ int main() {
             }
         }
 
-        // Draw the actual graph vertices.
+        // =================================================
+        // DRAW GRAPH VERTICES
+        // =================================================
+
         for (int i = 0;
             graph && i < graph->getVertexCount();
-            ++i) {
-
+            i++)
+        {
             const Vertex* v = graph->getVertexAt(i);
 
             if (!v)
@@ -759,8 +1413,6 @@ int main() {
 
             node.setPosition(p);
 
-            // Icy district marker: deep winter-blue body, snow rim, warm active glow.
-            // Strong cranberry markers with high-contrast icy rims.
             node.setFillColor(
                 v->id == currentVertex
                 ? sf::Color(198, 38, 57)
@@ -768,7 +1420,11 @@ int main() {
                     ? sf::Color(127, 35, 54)
                     : sf::Color(45, 32, 49))
             );
-            node.setOutlineThickness(v->id == currentVertex ? 5.f : 3.f);
+
+            node.setOutlineThickness(
+                v->id == currentVertex ? 5.f : 3.f
+            );
+
             node.setOutlineColor(
                 v->id == currentVertex
                 ? sf::Color(255, 245, 218)
@@ -776,31 +1432,54 @@ int main() {
                     ? sf::Color(255, 205, 153)
                     : sf::Color(194, 235, 255))
             );
+
             window.draw(node);
 
-            // Snow cap sits across the top edge of each round district node.
-            sf::CircleShape snowCap(NODE_RADIUS - 3.f, 30);
-            snowCap.setOrigin(NODE_RADIUS - 3.f, NODE_RADIUS - 3.f);
+            // Snow cap.
+            sf::CircleShape snowCap(
+                NODE_RADIUS - 3.f,
+                30
+            );
+
+            snowCap.setOrigin(
+                NODE_RADIUS - 3.f,
+                NODE_RADIUS - 3.f
+            );
+
             snowCap.setPosition(p.x, p.y - 1.f);
             snowCap.setScale(1.f, 0.48f);
-            snowCap.setFillColor(sf::Color(235, 247, 255, 245));
+
+            snowCap.setFillColor(
+                sf::Color(235, 247, 255, 245)
+            );
+
             window.draw(snowCap);
 
             sf::CircleShape snowSpark(2.4f);
-            snowSpark.setPosition(p.x - 13.f, p.y - 18.f);
-            snowSpark.setFillColor(sf::Color(255, 255, 255, 235));
+
+            snowSpark.setPosition(
+                p.x - 13.f,
+                p.y - 18.f
+            );
+
+            snowSpark.setFillColor(
+                sf::Color(255, 255, 255, 235)
+            );
+
             window.draw(snowSpark);
+
+            float nameOffset = maxFloat(
+                20.f,
+                (float)v->name.size() * 4.f
+            );
 
             drawText(
                 v->name,
                 14,
-                {
-                    p.x - std::max(
-                        20.f,
-                        (float)v->name.size() * 4.f
-                    ),
+                sf::Vector2f(
+                    p.x - nameOffset,
                     p.y + NODE_RADIUS + 7.f
-                },
+                ),
                 wasVisited(v->id)
                 ? CYAN
                 : sf::Color(225, 233, 240)
@@ -809,14 +1488,19 @@ int main() {
             drawText(
                 std::to_string(v->id),
                 13,
-                { p.x - 5.f, p.y - 9.f },
+                sf::Vector2f(p.x - 5.f, p.y - 9.f),
                 sf::Color::White
             );
         }
 
-        // Character animation follows the selected graph edge.
-        if (walkLoaded || idleLoaded) {
-            if (travelling && walkLoaded) {
+        // =================================================
+        // CHARACTER SPRITE ANIMATION
+        // =================================================
+
+        if (walkLoaded || idleLoaded)
+        {
+            if (travelling && walkLoaded)
+            {
                 character.setTexture(
                     walkTexture,
                     true
@@ -831,7 +1515,8 @@ int main() {
                     )
                 );
             }
-            else if (idleLoaded) {
+            else if (idleLoaded)
+            {
                 character.setTexture(
                     idleTexture,
                     true
@@ -861,76 +1546,63 @@ int main() {
 
             window.draw(character);
         }
-        else {
-            sf::CircleShape fallback(12);
+        else
+        {
+            sf::CircleShape fallback(12.f);
 
-            fallback.setOrigin(12, 12);
+            fallback.setOrigin(12.f, 12.f);
             fallback.setPosition(actorPos);
             fallback.setFillColor(GOLD);
 
             window.draw(fallback);
         }
 
+        // =================================================
+        // RIGHT-HAND MISSION PANEL
+        // =================================================
+
         drawText(
             "WINTER MISSION BRIEF",
             20,
-            { 978, 139 }, sf::Color(255, 224, 180)
+            sf::Vector2f(978.f, 139.f),
+            sf::Color(255, 224, 180)
         );
 
         drawText(
             info ? info->algorithmName : "Graph Algorithm",
             16,
-            { 978, 174 },
+            sf::Vector2f(978.f, 174.f),
             CYAN
         );
 
         drawText(
             "YOUR WINTER OBJECTIVE",
             14,
-            { 978, 220 },
+            sf::Vector2f(978.f, 220.f),
             sf::Color(255, 105, 122)
         );
 
-        if (info) {
-            std::istringstream words(
-                info->instructions
+        if (info)
+        {
+            drawWrappedText(
+                info->instructions,
+                14,
+                978.f,
+                246.f,
+                37,
+                22.f,
+                sf::Color::White
             );
-
-            std::string word, line;
-
-            float y = 246.f;
-            int chars = 0;
-
-            while (words >> word) {
-                if (chars + (int)word.size() > 37) {
-                    drawText(
-                        line,
-                        14,
-                        { 978, y }
-                    );
-
-                    line.clear();
-                    chars = 0;
-                    y += 22.f;
-                }
-
-                if (!line.empty()) {
-                    line += " ";
-                    ++chars;
-                }
-
-                line += word;
-                chars += (int)word.size();
-            }
-
-            if (!line.empty())
-                drawText(line, 14, { 978, y });
         }
+
+        // -------------------------------------------------
+        // ESCAPE ROUTE STATUS
+        // -------------------------------------------------
 
         drawText(
             "ESCAPE ROUTE STATUS",
             14,
-            { 978, 370 },
+            sf::Vector2f(978.f, 370.f),
             sf::Color(255, 105, 122)
         );
 
@@ -938,87 +1610,212 @@ int main() {
             "Current node: " +
             std::to_string(currentVertex),
             15,
-            { 978, 397 },
+            sf::Vector2f(978.f, 397.f),
             CYAN
         );
 
         drawText(
             "Visited: " +
-            std::to_string(visited.size()) +
+            std::to_string(visitedCount) +
             " / " +
             std::to_string(
                 graph ? graph->getVertexCount() : 0
             ),
             15,
-            { 978, 423 },
+            sf::Vector2f(978.f, 423.f),
             CYAN
         );
 
-        drawText("ALGORITHM EXECUTION", 14, { 978, 455 }, sf::Color(255, 105, 122));
-        drawText(algorithmSummary, 12, { 978, 477 }, sf::Color(215, 225, 233));
-        if (eventStep >= 0) {
-            const AlgorithmEvent* e = algorithmEvents.getEventAt(eventStep);
-            if (e) {
-                drawText("Event " + std::to_string(eventStep + 1) + "/" +
-                    std::to_string(algorithmEvents.getEventCount()), 12, { 978, 498 }, CYAN);
-                drawText(e->message, 11, { 978, 517 }, sf::Color(215, 225, 233));
-            }
-        }
+        // =================================================
+        // LEVEL 1: CITY KNOWLEDGE CHECK
+        // =================================================
 
-        drawText(
-            "FIELD REPORT",
-            14,
-            { 978, 545 },
-            sf::Color(255, 105, 122)
-        );
-
+        if (mission == 1)
         {
-            std::istringstream ss(status);
+            drawText(
+                "CITY KNOWLEDGE CHECK",
+                15,
+                sf::Vector2f(978.f, 455.f),
+                GOLD
+            );
 
-            std::string word, line;
-
-            float y = 566;
-            int chars = 0;
-
-            while (ss >> word) {
-                if (chars + (int)word.size() > 37) {
-                    drawText(
-                        line,
-                        13,
-                        { 978, y },
-                        sf::Color(215, 225, 233)
-                    );
-
-                    line.clear();
-                    chars = 0;
-                    y += 20;
-                }
-
-                if (!line.empty()) {
-                    line += " ";
-                    ++chars;
-                }
-
-                line += word;
-                chars += (int)word.size();
-            }
-
-            if (!line.empty()) {
+            if (!mapQuizStarted)
+            {
                 drawText(
-                    line,
+                    "Explore the city first.",
                     13,
-                    { 978, y },
-                    sf::Color(215, 225, 233)
+                    sf::Vector2f(978.f, 490.f),
+                    CYAN
+                );
+
+                drawText(
+                    "Press F5 to begin.",
+                    13,
+                    sf::Vector2f(978.f, 520.f)
+                );
+            }
+            else if (!mapQuizComplete)
+            {
+                drawText(
+                    "QUESTION " +
+                    std::to_string(mapQuestion + 1) +
+                    " / 5",
+                    13,
+                    sf::Vector2f(978.f, 485.f),
+                    CYAN
+                );
+
+                drawWrappedText(
+                    getMapQuestion(mapQuestion),
+                    12,
+                    978.f,
+                    510.f,
+                    37,
+                    19.f,
+                    sf::Color::White
+                );
+
+                for (int i = 1; i <= 4; i++)
+                {
+                    drawText(
+                        std::to_string(i) +
+                        ". " +
+                        getMapOption(mapQuestion, i),
+                        12,
+                        sf::Vector2f(
+                            978.f,
+                            535.f + (i - 1) * 24.f
+                        )
+                    );
+                }
+
+                drawWrappedText(
+                    mapFeedback,
+                    10,
+                    978.f,
+                    635.f,
+                    43,
+                    15.f,
+                    mapQuestionAnswered ? GOLD : CYAN
+                );
+
+                if (mapQuestionAnswered)
+                {
+                    drawText(
+                        "Press ENTER for next question.",
+                        10,
+                        sf::Vector2f(978.f, 672.f),
+                        GOLD
+                    );
+                }
+            }
+            else
+            {
+                drawText(
+                    "KNOWLEDGE CHECK COMPLETE",
+                    13,
+                    sf::Vector2f(978.f, 490.f),
+                    GOLD
+                );
+
+                drawText(
+                    "Correct answers: " +
+                    std::to_string(mapCorrectAnswers) +
+                    " / 5",
+                    15,
+                    sf::Vector2f(978.f, 525.f),
+                    CYAN
+                );
+
+                drawText(
+                    "Press R to try again.",
+                    12,
+                    sf::Vector2f(978.f, 560.f)
                 );
             }
         }
 
-        sf::RectangleShape footer({
-            (float)WINDOW_W,
-            36.f
-            });
+        // =================================================
+        // MISSIONS 2-10: ORIGINAL ALGORITHM REPORT
+        // =================================================
 
-        footer.setPosition(0, 684);
+        else
+        {
+            drawText(
+                "ALGORITHM EXECUTION",
+                14,
+                sf::Vector2f(978.f, 455.f),
+                sf::Color(255, 105, 122)
+            );
+
+            drawWrappedText(
+                algorithmSummary,
+                12,
+                978.f,
+                477.f,
+                37,
+                18.f,
+                sf::Color(215, 225, 233)
+            );
+
+            if (eventStep >= 0)
+            {
+                const AlgorithmEvent* e =
+                    algorithmEvents.getEventAt(eventStep);
+
+                if (e)
+                {
+                    drawText(
+                        "Event " +
+                        std::to_string(eventStep + 1) +
+                        "/" +
+                        std::to_string(
+                            algorithmEvents.getEventCount()
+                        ),
+                        12,
+                        sf::Vector2f(978.f, 515.f),
+                        CYAN
+                    );
+
+                    drawWrappedText(
+                        e->message,
+                        11,
+                        978.f,
+                        535.f,
+                        38,
+                        16.f,
+                        sf::Color(215, 225, 233)
+                    );
+                }
+            }
+
+            drawText(
+                "FIELD REPORT",
+                14,
+                sf::Vector2f(978.f, 585.f),
+                sf::Color(255, 105, 122)
+            );
+
+            drawWrappedText(
+                status,
+                12,
+                978.f,
+                608.f,
+                37,
+                18.f,
+                sf::Color(215, 225, 233)
+            );
+        }
+
+        // =================================================
+        // FOOTER
+        // =================================================
+
+        sf::RectangleShape footer(
+            sf::Vector2f((float)WINDOW_W, 36.f)
+        );
+
+        footer.setPosition(0.f, 684.f);
 
         footer.setFillColor(
             sf::Color(6, 10, 17, 245)
@@ -1026,14 +1823,24 @@ int main() {
 
         window.draw(footer);
 
-        drawText(
-            "WASD / ARROWS: FOLLOW THE ROUTE   |   "
-            "PAGE UP/DOWN: CHANGE MISSION   |   "
-            "F5: RUN ALGORITHM   |   F6: STEP   |   R: RESTART   |   1-0: MISSION   |   ESC: EXIT",
-            13,
-            { 20, 694 },
-            sf::Color(155, 190, 205)
-        );
+        if (mission == 1)
+        {
+            drawText(
+                "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   R: RESTART   |   ESC: EXIT",
+                11,
+                sf::Vector2f(20.f, 694.f),
+                sf::Color(155, 190, 205)
+            );
+        }
+        else
+        {
+            drawText(
+                "WASD / ARROWS: MOVE   |   PAGE UP/DOWN: MISSIONS   |   F5: RUN   |   F6: STEP   |   R: RESTART   |   1-0: MISSIONS   |   ESC: EXIT",
+                11,
+                sf::Vector2f(20.f, 694.f),
+                sf::Color(155, 190, 205)
+            );
+        }
 
         window.display();
     }

@@ -136,7 +136,7 @@
 ;sfml-system-d.lib
 ;sfml-network-d.lib
 ;sfml-audio-d.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -161,7 +161,7 @@
 sfml-system.lib;
 sfml-network.lib;
 sfml-audio.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
