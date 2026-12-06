@@ -166,8 +166,10 @@ int main() {
     // Main menu and persistent leaderboard
     bool inMainMenu = true;
     bool nameEntry = false;
-    int menuSelection = 0; // 0 Play, 1 Leaderboard, 2 Exit
+    int menuSelection = 0; // 0 Play, 1 Instructions, 2 Leaderboard, 3 Exit
     bool showLeaderboard = false;
+    bool showInstructions = false;
+    int instructionScroll = 0;
     std::string playerName;
     std::string menuMessage = "Enter your name, then press ENTER to play.";
     int sessionCorrect = 0;
@@ -1001,11 +1003,32 @@ int main() {
                 else if (event.text.unicode >= 32 && event.text.unicode < 127 && playerName.size() < 18) playerName += static_cast<char>(event.text.unicode);
             }
 
+            if (event.type == sf::Event::MouseWheelScrolled && inMainMenu && showInstructions)
+            {
+                if (event.mouseWheelScroll.delta < 0 && instructionScroll < 6) ++instructionScroll;
+                else if (event.mouseWheelScroll.delta > 0 && instructionScroll > 0) --instructionScroll;
+            }
+
             if (event.type == sf::Event::KeyPressed)
             {
                 if (inMainMenu)
                 {
-                    if (nameEntry)
+                    if (showInstructions)
+                    {
+                        if (event.key.code == sf::Keyboard::Escape || event.key.code == sf::Keyboard::BackSpace)
+                        {
+                            showInstructions = false; instructionScroll = 0;
+                        }
+                        else if (event.key.code == sf::Keyboard::Down || event.key.code == sf::Keyboard::PageDown)
+                        {
+                            if (instructionScroll < 6) ++instructionScroll;
+                        }
+                        else if (event.key.code == sf::Keyboard::Up || event.key.code == sf::Keyboard::PageUp)
+                        {
+                            if (instructionScroll > 0) --instructionScroll;
+                        }
+                    }
+                    else if (nameEntry)
                     {
                         if (event.key.code == sf::Keyboard::Escape) { nameEntry = false; playerName.clear(); }
                         else if (event.key.code == sf::Keyboard::Enter)
@@ -1017,16 +1040,17 @@ int main() {
                     else
                     {
                         if (event.key.code == sf::Keyboard::Escape) window.close();
-                        else if (event.key.code == sf::Keyboard::Up || event.key.code == sf::Keyboard::W) menuSelection = (menuSelection + 2) % 3;
-                        else if (event.key.code == sf::Keyboard::Down || event.key.code == sf::Keyboard::S) menuSelection = (menuSelection + 1) % 3;
+                        else if (event.key.code == sf::Keyboard::Up || event.key.code == sf::Keyboard::W) menuSelection = (menuSelection + 3) % 4;
+                        else if (event.key.code == sf::Keyboard::Down || event.key.code == sf::Keyboard::S) menuSelection = (menuSelection + 1) % 4;
                         else if (event.key.code == sf::Keyboard::Enter)
                         {
                             if (menuSelection == 0) { nameEntry = true; playerName.clear(); menuMessage = "Type your name, then press ENTER."; }
-                            else if (menuSelection == 1) showLeaderboard = true;
+                            else if (menuSelection == 1) { showInstructions = true; instructionScroll = 0; }
+                            else if (menuSelection == 2) showLeaderboard = true;
                             else window.close();
                         }
                         else if (event.key.code == sf::Keyboard::Tab) showLeaderboard = !showLeaderboard;
-                        else if (event.key.code == sf::Keyboard::BackSpace) showLeaderboard = false;
+                        else if (event.key.code == sf::Keyboard::BackSpace) { showLeaderboard = false; showInstructions = false; }
                     }
                     continue;
                 }
@@ -1040,6 +1064,7 @@ int main() {
                     inMainMenu = true;
                     nameEntry = false;
                     showLeaderboard = false;
+                    showInstructions = false;
                     menuMessage = "Returned to main menu. Your score is saved.";
                 }
 
@@ -1458,26 +1483,68 @@ int main() {
                 drawText("ENTER: CONTINUE   |   ESC: BACK", 17, sf::Vector2f(430.f, 430.f), GameHelper::GOLD);
                 drawText(menuMessage, 16, sf::Vector2f(430.f, 490.f), sf::Color::White);
             }
+            else if (showInstructions)
+            {
+                drawText("MISSION GUIDE", 28, sf::Vector2f(520.f, 210.f), GameHelper::GOLD);
+                sf::RectangleShape guidePanel(sf::Vector2f(560.f, 285.f));
+                guidePanel.setPosition(360.f, 255.f);
+                guidePanel.setFillColor(sf::Color(12, 25, 42, 210));
+                guidePanel.setOutlineThickness(1.f);
+                guidePanel.setOutlineColor(sf::Color(150, 185, 210));
+                window.draw(guidePanel);
+                const char* guideLines[] = {
+                    "MISSION FLOW: Complete missions in order, 1 to 10.",
+                    "Each mission has a city or network challenge to explore.",
+                    "Move only between connected districts.",
+                    "Blocked routes cannot be used.",
+                    "Visit required locations and study the network.",
+                    "Press F5 to begin the mission's knowledge quiz.",
+                    "Each mission quiz contains five topic questions.",
+                    "Choose an answer (1-4) for every question.",
+                    "Answers may be right or wrong; all must be answered.",
+                    "The next mission stays locked until the quiz is complete.",
+                    "After the quiz, finish the mission objectives.",
+                    "Correct answers add to your saved leaderboard score.",
+                    "Press M during gameplay to return to the main menu."
+                };
+                const int guideCount = 13;
+                const int visibleLines = 7;
+                for (int i = 0; i < visibleLines; ++i)
+                {
+                    int line = instructionScroll + i;
+                    if (line < guideCount)
+                        drawText(guideLines[line], 15, sf::Vector2f(385.f, 278.f + i * 32.f), sf::Color::White);
+                }
+                drawText("UP/DOWN or PAGE UP/DOWN: SCROLL", 14, sf::Vector2f(455.f, 555.f), GameHelper::CYAN);
+                drawText("BACKSPACE: BACK TO MENU", 15, sf::Vector2f(500.f, 590.f), GameHelper::GOLD);
+            }
             else if (showLeaderboard)
             {
                 loadLeaderboard();
                 drawText("LEADERBOARD", 28, sf::Vector2f(510.f, 220.f), GameHelper::GOLD);
-                drawText("RANK                  PLAYER                 CORRECT ANSWERS", 16, sf::Vector2f(390.f, 280.f), GameHelper::CYAN);
+                drawText("RANK", 16, sf::Vector2f(420.f, 280.f), GameHelper::CYAN);
+                drawText("PLAYER", 16, sf::Vector2f(545.f, 280.f), GameHelper::CYAN);
+                drawText("CORRECT ANSWERS", 16, sf::Vector2f(760.f, 280.f), GameHelper::CYAN);
                 for (int i = 0; i < leaderboardCount && i < 8; ++i)
-                    drawText(std::to_string(i + 1) + ".          " + leaderboard[i].name + "                         " + std::to_string(leaderboard[i].score), 16, sf::Vector2f(390.f, 320.f + i * 30.f), sf::Color::White);
+                {
+                    float rowY = 320.f + i * 30.f;
+                    drawText(std::to_string(i + 1), 16, sf::Vector2f(430.f, rowY), sf::Color::White);
+                    drawText(leaderboard[i].name, 16, sf::Vector2f(545.f, rowY), sf::Color::White);
+                    drawText(std::to_string(leaderboard[i].score), 16, sf::Vector2f(810.f, rowY), sf::Color::White);
+                }
                 drawText("BACKSPACE: BACK   |   TAB: MENU", 16, sf::Vector2f(455.f, 580.f), GameHelper::GOLD);
             }
             else
             {
-                const char* choices[3] = { "PLAY", "LEADERBOARD", "EXIT" };
-                for (int i = 0; i < 3; ++i)
+                const char* choices[4] = { "PLAY", "INSTRUCTIONS", "LEADERBOARD", "EXIT" };
+                for (int i = 0; i < 4; ++i)
                 {
-                    sf::RectangleShape item(sf::Vector2f(390.f, 58.f)); item.setPosition(445.f, 255.f + i * 82.f);
+                    sf::RectangleShape item(sf::Vector2f(390.f, 58.f)); item.setPosition(445.f, 245.f + i * 76.f);
                     item.setFillColor(i == menuSelection ? sf::Color(75, 105, 130, 230) : sf::Color(20, 35, 52, 220));
                     item.setOutlineThickness(1.f); item.setOutlineColor(sf::Color(180, 205, 225)); window.draw(item);
-                    drawText(choices[i], 22, sf::Vector2f(560.f, 270.f + i * 82.f), i == menuSelection ? GameHelper::GOLD : sf::Color::White);
+                    drawText(choices[i], 22, sf::Vector2f(560.f, 262.f + i * 76.f), i == menuSelection ? GameHelper::GOLD : sf::Color::White);
                 }
-                drawText("UP / DOWN: SELECT   |   ENTER: OPEN   |   ESC: EXIT", 15, sf::Vector2f(405.f, 550.f), GameHelper::CYAN);
+                drawText("UP / DOWN: SELECT   |   ENTER: OPEN   |   ESC: EXIT", 15, sf::Vector2f(405.f, 565.f), GameHelper::CYAN);
             }
             window.display();
             continue;
