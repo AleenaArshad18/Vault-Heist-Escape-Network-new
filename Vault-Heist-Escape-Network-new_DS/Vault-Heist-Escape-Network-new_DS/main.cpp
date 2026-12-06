@@ -6,92 +6,23 @@
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
 #include "GameHelper.h"
-namespace {
-    constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
-    constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
-    constexpr float GRAPH_TOP = 175.f, GRAPH_BOTTOM = 570.f;
-    constexpr float NODE_RADIUS = 27.f;
-    const sf::Color INK(13, 19, 29);
-    const sf::Color PANEL(19, 29, 42);
-    const sf::Color GOLD(255, 197, 83);
-    const sf::Color CYAN(87, 220, 222);
-    sf::Vector2f mapPoint(
-        const Vertex& v,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY
-    ) {
-        float x = (maxX > minX)
-            ? (v.x - minX) / (maxX - minX)
-            : .5f;
 
-        float y = (maxY > minY)
-            ? (v.y - minY) / (maxY - minY)
-            : .5f;
-        return {
-            GRAPH_LEFT + 65.f + x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
-            GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
-        };
-    }
-    float distance(sf::Vector2f a, sf::Vector2f b) {
-        float x = a.x - b.x;
-        float y = a.y - b.y;
-
-        return std::sqrt(x * x + y * y);
-    }
-
-    bool edgeAllows(const Graph* graph, int fromID, int toID) {
-        if (!graph)
-            return false;
-
-        for (int i = 0; i < graph->getEdgeCount(); ++i) {
-            const Edge* e = graph->getEdgeAt(i);
-
-            if (!e)
-                continue;
-
-            if (e->fromID == fromID && e->toID == toID)
-                return true;
-
-            if (!e->directed &&
-                e->fromID == toID &&
-                e->toID == fromID)
-                return true;
-        }
-
-        return false;
-    }
-}
+using namespace sf;
+using namespace std;
 
 int main() {
-    sf::RenderWindow window(
-        sf::VideoMode(GameHelper::WINDOW_W, GameHelper::WINDOW_H),
-        "VAULT HEIST | ESCAPE NETWORK",
-        sf::Style::Titlebar | sf::Style::Close
-    );
+    RenderWindow window(VideoMode(GameHelper::WINDOW_W, GameHelper::WINDOW_H),"VAULT HEIST | ESCAPE NETWORK",Style::Titlebar |Style::Close );
 
     window.setFramerateLimit(60);
+    Music christmasMusic;
 
-    // ----------------------------------------------------
-    // BACKGROUND MUSIC
-    // ----------------------------------------------------
-
-    sf::Music christmasMusic;
-
-    if (christmasMusic.openFromFile(
-        "assets/audio/jingle_bells.ogg"))
+    if (christmasMusic.openFromFile( "assets/audio/jingle_bells.ogg"))
     {
         christmasMusic.setLoop(true);
         christmasMusic.setVolume(35.f);
         christmasMusic.play();
     }
-
-    // ----------------------------------------------------
-    // FONT
-    // ----------------------------------------------------
-
-    sf::Font font;
+    Font font;
 
     bool fontLoaded = font.loadFromFile(
         "C:/Windows/Fonts/georgiab.ttf"
@@ -99,102 +30,84 @@ int main() {
 
     if (!fontLoaded)
     {
-        fontLoaded = font.loadFromFile(
-            "C:/Windows/Fonts/arial.ttf"
-        );
+        fontLoaded = font.loadFromFile("C:/Windows/Fonts/arial.ttf");
     }
-
-    // ----------------------------------------------------
-    // BACKGROUND IMAGE
-    // ----------------------------------------------------
-
-    // Separate images: menu/name screens use winter_menu.png;
-    // gameplay missions use winter_bg.png.
-    sf::Texture menuBackgroundTexture;
-    sf::Sprite menuBackgroundSprite;
-    bool menuBackgroundLoaded = menuBackgroundTexture.loadFromFile(
-        "assets/winter_menu.png"
-    );
+    
+    Texture menuBackgroundTexture;
+    Sprite menuBackgroundSprite;
+    bool menuBackgroundLoaded = menuBackgroundTexture.loadFromFile( "assets/winter_menu.png");
     if (menuBackgroundLoaded)
     {
         menuBackgroundSprite.setTexture(menuBackgroundTexture);
-        menuBackgroundSprite.setScale(
-            (float)GameHelper::WINDOW_W / menuBackgroundTexture.getSize().x,
-            (float)GameHelper::WINDOW_H / menuBackgroundTexture.getSize().y
-        );
+        menuBackgroundSprite.setScale(  (float)GameHelper::WINDOW_W / menuBackgroundTexture.getSize().x, (float)GameHelper::WINDOW_H / menuBackgroundTexture.getSize().y );
     }
 
-    sf::Texture backgroundTexture;
-    sf::Sprite backgroundSprite;
-    bool backgroundLoaded = backgroundTexture.loadFromFile(
-        "assets/winter_bg.png"
-    );
+    Texture backgroundTexture;
+    Sprite backgroundSprite;
+    bool backgroundLoaded = backgroundTexture.loadFromFile( "assets/winter_bg.png" );
+
     if (backgroundLoaded)
     {
         backgroundSprite.setTexture(backgroundTexture);
-        backgroundSprite.setScale(
-            (float)GameHelper::WINDOW_W / backgroundTexture.getSize().x,
-            (float)GameHelper::WINDOW_H / backgroundTexture.getSize().y
-        );
+        backgroundSprite.setScale( (float)GameHelper::WINDOW_W / backgroundTexture.getSize().x, (float)GameHelper::WINDOW_H / backgroundTexture.getSize().y );
     }
 
-    // ----------------------------------------------------
-    // CHARACTER SPRITES
-    // ----------------------------------------------------
+    Texture walkTexture;
+    Texture idleTexture;
 
-    sf::Texture walkTexture;
-    sf::Texture idleTexture;
+    bool walkLoaded = walkTexture.loadFromFile("assets/characters/GraveRobber_walk.png");
 
-    bool walkLoaded = walkTexture.loadFromFile(
-        "assets/characters/GraveRobber_walk.png"
-    );
+    bool idleLoaded = idleTexture.loadFromFile( "assets/characters/GraveRobber_idle.png");
 
-    bool idleLoaded = idleTexture.loadFromFile(
-        "assets/characters/GraveRobber_idle.png"
-    );
-
-    sf::Sprite character;
-
-    // ----------------------------------------------------
-    // LEVEL AND GRAPH
-    // ----------------------------------------------------
+    Sprite character;
 
     LevelManager levels;
 
     int mission = 1;
 
-    // Main menu and persistent leaderboard
     bool inMainMenu = true;
     bool nameEntry = false;
     int menuSelection = 0; // 0 Play, 1 Instructions, 2 Leaderboard, 3 Exit
     bool showLeaderboard = false;
     bool showInstructions = false;
     int instructionScroll = 0;
-    std::string playerName;
-    std::string menuMessage = "Enter your name, then press ENTER to play.";
+    string playerName;
+    string menuMessage = "Enter your name, then press ENTER to play.";
     int sessionCorrect = 0;
     bool scoreSavedForMission[11] = {};
-    struct LeaderboardEntry { std::string name; int score; };
+
+    struct LeaderboardEntry { 
+        string name; 
+        int score;
+    };
+
     const int MAX_LEADERBOARD_ENTRIES = 50;
     LeaderboardEntry leaderboard[MAX_LEADERBOARD_ENTRIES];
     int leaderboardCount = 0;
     auto loadLeaderboard = [&]() {
         leaderboardCount = 0;
-        std::ifstream file("leaderboard.txt");
-        std::string line;
-        while (std::getline(file, line) && leaderboardCount < MAX_LEADERBOARD_ENTRIES) {
-            std::size_t separator = line.find('|');
-            if (separator == std::string::npos) continue;
+        ifstream file("leaderboard.txt");
+        string line;
+        while (getline(file, line) && leaderboardCount < MAX_LEADERBOARD_ENTRIES) {
+            size_t separator = line.find('|');
+            if (separator == string::npos) 
+                continue;
+
             LeaderboardEntry entry;
             entry.name = line.substr(0, separator);
             entry.score = 0;
-            for (std::size_t j = separator + 1; j < line.size(); ++j) {
-                if (line[j] >= '0' && line[j] <= '9') entry.score = entry.score * 10 + (line[j] - '0');
+
+            for (size_t j = separator + 1; j < line.size(); ++j) {
+                if (line[j] >= '0' && line[j] <= '9')
+                    entry.score = entry.score * 10 + (line[j] - '0');
                 else break;
             }
-            if (!entry.name.empty()) leaderboard[leaderboardCount++] = entry;
+
+            if (!entry.name.empty()) 
+                leaderboard[leaderboardCount++] = entry;
         }
         };
+
     auto saveLeaderboard = [&]() {
         bool found = false;
         for (int i = 0; i < leaderboardCount; ++i) {
@@ -204,6 +117,7 @@ int main() {
                 break;
             }
         }
+
         if (!found && leaderboardCount < MAX_LEADERBOARD_ENTRIES) {
             leaderboard[leaderboardCount].name = playerName;
             leaderboard[leaderboardCount].score = sessionCorrect;
@@ -219,10 +133,11 @@ int main() {
                 }
             }
         }
-        std::ofstream file("leaderboard.txt", std::ios::trunc);
+        ofstream file("leaderboard.txt", ios::trunc);
         for (int i = 0; i < leaderboardCount; ++i)
             file << leaderboard[i].name << "|" << leaderboard[i].score << "\n";
         };
+
     loadLeaderboard();
 
     levels.loadMission(mission);
@@ -232,13 +147,12 @@ int main() {
     int currentVertex = 0;
     int previousVertex = -1;
 
-    // No vector: use a fixed array for visited vertices.
     int visited[100];
     int visitedCount = 0;
 
-    sf::Vector2f actorPos;
-    sf::Vector2f moveStart;
-    sf::Vector2f moveEnd;
+    Vector2f actorPos;
+    Vector2f moveStart;
+    Vector2f moveEnd;
 
     bool travelling = false;
 
@@ -252,12 +166,7 @@ int main() {
 
     bool faceLeft = false;
 
-    // ----------------------------------------------------
-    // ALGORITHM EXECUTION
-    // ----------------------------------------------------
-
-    std::string status =
-        "Choose a connected district and leave your trail in the snow.";
+    string status ="Choose a connected district and leave your trail in the snow.";
 
     EventRecorder algorithmEvents;
     AlgorithmRunner algorithmRunner;
@@ -266,12 +175,7 @@ int main() {
 
     bool algorithmRan = false;
 
-    std::string algorithmSummary =
-        "Press F5 to run this mission's algorithm; F6 steps through events.";
-
-    // ----------------------------------------------------
-    // LEVEL 1: QUIZ VARIABLES
-    // ----------------------------------------------------
+    string algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
 
     int mapQuestion = 0;
     int mapCorrectAnswers = 0;
@@ -280,39 +184,34 @@ int main() {
     bool mapQuestionAnswered = false;
     bool mapQuizComplete = false;
 
-    std::string mapFeedback =
-        "Explore the city, then press F5 to begin.";
+    string mapFeedback = "Explore the city, then press F5 to begin.";
 
-    // ----------------------------------------------------
-    // ACT 2: INTERACTIVE ALGORITHM QUIZZES (MISSIONS 3 & 4)
-    // ----------------------------------------------------
     int act2Question = 0;
     int act2CorrectAnswers = 0;
     bool act2QuizStarted = false;
     bool act2QuestionAnswered = false;
     bool act2QuizComplete = false;
-    std::string act2Feedback = "Press F5 to begin the mission quiz.";
+    string act2Feedback = "Press F5 to begin the mission quiz.";
 
-    auto isActQuizMission = [&]() -> bool
-        {
+    auto isActQuizMission = [&]() -> bool {
             return mission == 2 || mission == 3 || mission == 4 ||
                 mission == 5 || mission == 6 || mission == 7 ||
                 mission == 8 || mission == 9 || mission == 10;
         };
 
-    // A mission is cleared only after every quiz question has been answered.
-    // Correctness does not matter; completion does.
     auto currentMissionQuizComplete = [&]() -> bool
         {
-            if (mission == 1) return mapQuizComplete;
+            if (mission == 1)
+                return mapQuizComplete;
+
             return act2QuizComplete;
         };
 
-    auto getAct2Question = [&](int q) -> std::string
+    auto getAct2Question = [&](int q) -> string
         {
             if (mission == 2)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "Which traversal explores neighbours level by level?",
                     "Which data structure does BFS use?",
                     "Which traversal commonly uses a stack or recursion?",
@@ -323,7 +222,7 @@ int main() {
             }
             if (mission == 3)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What is Vault's starting distance?",
                     "After relaxing Vault's edges, what is Bank's distance?",
                     "Which district is next with the smallest tentative distance?",
@@ -334,7 +233,7 @@ int main() {
             }
             if (mission == 4)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "Why can Dijkstra fail on this graph?",
                     "What is Airport's distance through Bank?",
                     "What does edge relaxation do?",
@@ -345,7 +244,7 @@ int main() {
             }
             if (mission == 5)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What does Kruskal's algorithm build?",
                     "How does Kruskal choose the next edge?",
                     "Why does Kruskal skip an edge?",
@@ -356,7 +255,7 @@ int main() {
             }
             if (mission == 6)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What does Prim's algorithm build?",
                     "Where does Prim's algorithm begin in this mission?",
                     "Which edge may Prim add next?",
@@ -367,7 +266,7 @@ int main() {
             }
             if (mission == 7)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What does a topological order represent?",
                     "Which vertex is initially placed in Kahn's queue?",
                     "When is a vertex added to the queue?",
@@ -378,7 +277,7 @@ int main() {
             }
             if (mission == 8)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What is a bipartite graph?",
                     "How many groups are used in a bipartite assignment?",
                     "What must be true for every edge?",
@@ -389,7 +288,7 @@ int main() {
             }
             if (mission == 9)
             {
-                const std::string a[] = {
+                const string a[] = {
                     "What is a bridge in an undirected graph?",
                     "What is an articulation point?",
                     "Which edge is a bridge in this mission?",
@@ -398,7 +297,7 @@ int main() {
                 };
                 return a[q];
             }
-            const std::string a[] = {
+            const string a[] = {
                 "What does maximum flow calculate?",
                 "Which vertices are source and sink?",
                 "What is a residual capacity?",
@@ -408,11 +307,11 @@ int main() {
             return a[q];
         };
 
-    auto getAct2Option = [&](int q, int option) -> std::string
+    auto getAct2Option = [&](int q, int option) -> string
         {
             if (mission == 2)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"BFS", "DFS", "Kruskal", "Dijkstra"},
                     {"Queue", "Stack", "Priority queue", "Set"},
                     {"DFS", "BFS", "Prim", "Bellman-Ford"},
@@ -423,7 +322,7 @@ int main() {
             }
             if (mission == 3)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"4", "0", "7", "Infinity"},
                     {"7", "4", "3", "Infinity"},
                     {"Airport (7)", "Bank (4)", "Museum (8)", "Safehouse (10)"},
@@ -434,7 +333,7 @@ int main() {
             }
             if (mission == 4)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"It has a negative edge", "It only works on directed graphs", "It needs equal weights", "It has no source"},
                     {"5", "2", "4", "Infinity"},
                     {"Update a distance if a cheaper route is found", "Mark every vertex visited", "Delete the edge", "Make weights positive"},
@@ -445,7 +344,7 @@ int main() {
             }
             if (mission == 5)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"A minimum spanning tree", "A shortest path tree", "A topological order", "A maximum flow"},
                     {"The lightest remaining edge", "The heaviest edge", "The first edge listed", "An edge with negative weight only"},
                     {"It would create a cycle", "It is connected to the source", "It has the smallest weight", "It reaches a new vertex"},
@@ -456,7 +355,7 @@ int main() {
             }
             if (mission == 6)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"A minimum spanning tree", "A shortest path tree", "A directed acyclic graph", "A maximum flow"},
                     {"Vault (vertex 0)", "Safehouse (vertex 4)", "The highest-degree vertex", "Any edge endpoint"},
                     {"The lightest edge connecting the tree to a new vertex", "The lightest edge anywhere, even inside the tree", "The heaviest edge from the start", "Any edge to an already visited vertex"},
@@ -467,7 +366,7 @@ int main() {
             }
             if (mission == 7)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"An order respecting every directed prerequisite", "A shortest path", "A minimum spanning tree", "A cycle"},
                     {"Every vertex", "Only a vertex with indegree 0", "The sink only", "The highest-weight vertex"},
                     {"Its remaining indegree becomes 0", "Its degree becomes 2", "It is visited twice", "Its weight is negative"},
@@ -478,7 +377,7 @@ int main() {
             }
             if (mission == 8)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"Vertices split into two groups; edges cross groups", "Every vertex has degree 2", "The graph has no edges", "All weights are equal"},
                     {"1", "2", "3", "5"},
                     {"Endpoints have different group colors", "Endpoints have the same color", "Every edge is directed", "Every vertex is isolated"},
@@ -489,7 +388,7 @@ int main() {
             }
             if (mission == 9)
             {
-                const std::string a[5][4] = {
+                const string a[5][4] = {
                     {"An edge whose removal increases components", "A vertex with no neighbours", "The heaviest edge", "Any cycle edge"},
                     {"A vertex whose removal increases components", "A vertex with degree 1", "The source vertex", "Any visited vertex"},
                     {"0-1", "0-2", "1-3", "1-2"},
@@ -498,7 +397,7 @@ int main() {
                 };
                 return a[q][option - 1];
             }
-            const std::string a[5][4] = {
+            const string a[5][4] = {
                 {"Largest feasible source-to-sink flow", "Shortest path length", "Number of vertices", "Minimum spanning tree weight"},
                 {"Vault is source; Escape Point is sink", "Bank is source; Museum is sink", "Both are Vault", "Both are Escape Point"},
                 {"Capacity remaining to send on an edge", "The original vertex degree", "The shortest distance", "The number of paths"},
@@ -521,57 +420,53 @@ int main() {
             const int a[] = { 1,1,1,1,3 }; return a[q];
         };
 
-    auto getAct2Explanation = [&](int q) -> std::string
+    auto getAct2Explanation = [&](int q) -> string
         {
             if (mission == 2)
             {
-                const std::string a[] = { "BFS visits vertices in layers from the start.", "A queue processes discovered vertices in order.", "DFS follows a path deeply before backtracking.", "DFS explores an unvisited neighbour, then backtracks when needed.", "BFS finds paths with the fewest edges when the graph is unweighted." };
+                const string a[] = { "BFS visits vertices in layers from the start.", "A queue processes discovered vertices in order.", "DFS follows a path deeply before backtracking.", "DFS explores an unvisited neighbour, then backtracks when needed.", "BFS finds paths with the fewest edges when the graph is unweighted." };
                 return a[q];
             }
             if (mission == 3)
             {
-                const std::string a[] = { "The source starts at distance 0.", "Vault to Bank costs 4.", "Bank is settled at 4; Airport is next at 7.", "The route through Bank costs 4 + 4 = 8.", "The cheapest route to Safehouse costs 10." };
+                const string a[] = { "The source starts at distance 0.", "Vault to Bank costs 4.", "Bank is settled at 4; Airport is next at 7.", "The route through Bank costs 4 + 4 = 8.", "The cheapest route to Safehouse costs 10." };
                 return a[q];
             }
             if (mission == 4)
             {
-                const std::string a[] = { "A negative edge can improve a previously settled distance.", "4 + (-2) = 2 for Airport.", "Compare distance[u] + weight with distance[v].", "V-1 = 4 passes for five vertices.", "A reachable negative cycle can still reduce a distance." };
+                const string a[] = { "A negative edge can improve a previously settled distance.", "4 + (-2) = 2 for Airport.", "Compare distance[u] + weight with distance[v].", "V-1 = 4 passes for five vertices.", "A reachable negative cycle can still reduce a distance." };
                 return a[q];
             }
             if (mission == 5)
             {
-                const std::string a[] = { "Kruskal selects edges to form a minimum spanning tree.", "It considers edges in increasing weight order.", "An edge joining vertices already connected would create a cycle.", "A tree on V vertices has V-1 edges, so five vertices need four.", "The mission's expected MST weight is 22." };
+                const string a[] = { "Kruskal selects edges to form a minimum spanning tree.", "It considers edges in increasing weight order.", "An edge joining vertices already connected would create a cycle.", "A tree on V vertices has V-1 edges, so five vertices need four.", "The mission's expected MST weight is 22." };
                 return a[q];
             }
             if (mission == 6)
             {
-                const std::string a[] = { "Prim grows a minimum spanning tree.", "This mission starts from Vault, vertex 0.", "Choose the cheapest edge from the current tree to an outside vertex.", "Prim must not add an edge that creates a cycle within the tree.", "The mission's expected MST weight is 22." };
+                const string a[] = { "Prim grows a minimum spanning tree.", "This mission starts from Vault, vertex 0.", "Choose the cheapest edge from the current tree to an outside vertex.", "Prim must not add an edge that creates a cycle within the tree.", "The mission's expected MST weight is 22." };
                 return a[q];
             }
             if (mission == 7)
             {
-                const std::string a[] = { "Every directed edge goes from an earlier to a later vertex.", "Kahn's algorithm starts with all indegree-zero vertices.", "Removing incoming edges reduces indegree; zero means ready.", "The valid order must include all five vertices.", "If fewer than all vertices are output, a directed cycle exists." };
+                const string a[] = { "Every directed edge goes from an earlier to a later vertex.", "Kahn's algorithm starts with all indegree-zero vertices.", "Removing incoming edges reduces indegree; zero means ready.", "The valid order must include all five vertices.", "If fewer than all vertices are output, a directed cycle exists." };
                 return a[q];
             }
             if (mission == 8)
             {
-                const std::string a[] = { "A bipartite graph can be colored with two groups across every edge.", "The two groups are the two colors.", "Each edge must connect opposite colors.", "BFS/DFS can propagate colors through the graph.", "A same-color edge reveals a conflict and proves non-bipartiteness." };
+                const string a[] = { "A bipartite graph can be colored with two groups across every edge.", "The two groups are the two colors.", "Each edge must connect opposite colors.", "BFS/DFS can propagate colors through the graph.", "A same-color edge reveals a conflict and proves non-bipartiteness." };
                 return a[q];
             }
             if (mission == 9)
             {
-                const std::string a[] = { "Removing a bridge increases the number of connected components.", "Removing an articulation point disconnects the graph further.", "Edge 1-3 is a bridge (as is 3-4).", "Vertices 1 and 3 are articulation points.", "Removing a bridge separates part of the network." };
+                const string a[] = { "Removing a bridge increases the number of connected components.", "Removing an articulation point disconnects the graph further.", "Edge 1-3 is a bridge (as is 3-4).", "Vertices 1 and 3 are articulation points.", "Removing a bridge separates part of the network." };
                 return a[q];
             }
-            const std::string a[] = { "Maximum flow is the greatest feasible amount sent from source to sink.", "The mission defines Vault as source and Escape Point as sink.", "Residual capacity is the additional amount that can be sent.", "Edmonds-Karp uses BFS to find augmenting paths.", "The stated maximum flow is 23, equal to the minimum cut." };
+            const string a[] = { "Maximum flow is the greatest feasible amount sent from source to sink.", "The mission defines Vault as source and Escape Point as sink.", "Residual capacity is the additional amount that can be sent.", "Edmonds-Karp uses BFS to find augmenting paths.", "The stated maximum flow is 23, equal to the minimum cut." };
             return a[q];
         };
 
-    // ----------------------------------------------------
-    // LEVEL 1: QUIZ QUESTIONS
-    // ----------------------------------------------------
-
-    auto getMapQuestion = [&](int q) -> std::string
+    auto getMapQuestion = [&](int q) -> string
         {
             if (q == 0)
                 return "What is the degree of Vault?";
@@ -588,7 +483,7 @@ int main() {
             return "Which representation stores each vertex's neighbours?";
         };
 
-    auto getMapOption = [&](int q, int option) -> std::string
+    auto getMapOption = [&](int q, int option) -> string
         {
             if (q == 0)
             {
@@ -639,7 +534,7 @@ int main() {
             return 2;
         };
 
-    auto getMapExplanation = [&](int q) -> std::string
+    auto getMapExplanation = [&](int q) -> string
         {
             if (q == 0)
                 return "Vault connects to Bank, Airport and Museum.";
@@ -655,10 +550,6 @@ int main() {
 
             return "An adjacency list stores each vertex's neighbours.";
         };
-
-    // ----------------------------------------------------
-    // FIND VERTEX BY ID
-    // ----------------------------------------------------
 
     auto getVertex = [&](int id) -> const ::Vertex*
         {
@@ -676,14 +567,10 @@ int main() {
             return nullptr;
         };
 
-    // ----------------------------------------------------
-    // FIND SCREEN POSITION OF A VERTEX
-    // ----------------------------------------------------
-
-    auto screenPos = [&](const ::Vertex* v) -> sf::Vector2f
+    auto screenPos = [&](const ::Vertex* v) -> Vector2f
         {
             if (!v || !graph || graph->getVertexCount() == 0)
-                return sf::Vector2f(GameHelper::GRAPH_LEFT, GameHelper::GRAPH_TOP);
+                return Vector2f(GameHelper::GRAPH_LEFT, GameHelper::GRAPH_TOP);
 
             const ::Vertex* first = graph->getVertexAt(0);
 
@@ -709,10 +596,6 @@ int main() {
             return GameHelper::mapPoint(*v, minX, maxX, minY, maxY);
         };
 
-    // ----------------------------------------------------
-    // RESET MISSION
-    // ----------------------------------------------------
-
     auto resetMission = [&]()
         {
             levels.loadMission(mission);
@@ -732,16 +615,14 @@ int main() {
 
             actorPos = screenPos(start);
 
-            status =
-                "Fresh snowfall. Find the connected route out of the Vault.";
+            status = "Fresh snowfall. Find the connected route out of the Vault.";
 
             algorithmEvents.clear();
 
             eventStep = -1;
             algorithmRan = false;
 
-            algorithmSummary =
-                "Press F5 to run this mission's algorithm; F6 steps through events.";
+            algorithmSummary = "Press F5 to run this mission's algorithm; F6 steps through events.";
 
             // Reset Mission 1 quiz.
             mapQuestion = 0;
@@ -751,8 +632,7 @@ int main() {
             mapQuestionAnswered = false;
             mapQuizComplete = false;
 
-            mapFeedback =
-                "Explore the city, then press F5 to begin.";
+            mapFeedback = "Explore the city, then press F5 to begin.";
 
             act2Question = 0;
             act2CorrectAnswers = 0;
@@ -762,25 +642,16 @@ int main() {
             act2Feedback = "Press F5 to begin the mission quiz.";
         };
 
-    // ----------------------------------------------------
-    // DRAW TEXT
-    // ----------------------------------------------------
-
-    auto drawText = [&](
-        const std::string& s,
-        unsigned size,
-        sf::Vector2f p,
-        sf::Color c = sf::Color::White
-        )
+    auto drawText = [&](  const string& s, unsigned size, Vector2f p, Color c = Color::White )
         {
             if (!fontLoaded)
                 return;
 
-            sf::Text t(s, font, size);
+            Text t(s, font, size);
 
-            t.setStyle(sf::Text::Bold);
+            t.setStyle(Text::Bold);
             t.setOutlineThickness(0.7f);
-            t.setOutlineColor(sf::Color(4, 14, 27, 220));
+            t.setOutlineColor(Color(4, 14, 27, 220));
 
             t.setPosition(p);
             t.setFillColor(c);
@@ -788,23 +659,10 @@ int main() {
             window.draw(t);
         };
 
-    // ----------------------------------------------------
-    // DRAW WRAPPED TEXT
-    // Replaces stringstream-based wrapping.
-    // ----------------------------------------------------
-
-    auto drawWrappedText = [&](
-        const std::string& content,
-        unsigned size,
-        float x,
-        float y,
-        int maxCharacters,
-        float lineGap,
-        sf::Color color
-        )
+    auto drawWrappedText = [&](const string& content, unsigned size, float x,float y, int maxCharacters, float lineGap, Color color)
         {
-            std::string line;
-            std::string word;
+            string line;
+            string word;
 
             for (int i = 0; i <= (int)content.size(); i++)
             {
@@ -824,7 +682,7 @@ int main() {
                         if (!line.empty() &&
                             (int)(line.size() + word.size() + 1) > maxCharacters)
                         {
-                            drawText(line, size, sf::Vector2f(x, y), color);
+                            drawText(line, size, Vector2f(x, y), color);
 
                             y += lineGap;
                             line.clear();
@@ -841,7 +699,7 @@ int main() {
                     {
                         if (!line.empty())
                         {
-                            drawText(line, size, sf::Vector2f(x, y), color);
+                            drawText(line, size, Vector2f(x, y), color);
                             line.clear();
                         }
 
@@ -851,12 +709,8 @@ int main() {
             }
 
             if (!line.empty())
-                drawText(line, size, sf::Vector2f(x, y), color);
+                drawText(line, size, Vector2f(x, y), color);
         };
-
-    // ----------------------------------------------------
-    // CHECK IF A VERTEX WAS VISITED
-    // ----------------------------------------------------
 
     auto wasVisited = [&](int id) -> bool
         {
@@ -868,10 +722,6 @@ int main() {
 
             return false;
         };
-
-    // ----------------------------------------------------
-    // MOVE CHARACTER TO A CONNECTED VERTEX
-    // ----------------------------------------------------
 
     auto moveToVertex = [&](int targetID)
         {
@@ -885,8 +735,7 @@ int main() {
 
             if (!GameHelper::edgeAllows(graph, currentVertex, targetID))
             {
-                status =
-                    "No permitted street connects in that direction.";
+                status = "No permitted street connects in that direction.";
 
                 return;
             }
@@ -907,17 +756,8 @@ int main() {
 
             faceLeft = moveEnd.x < moveStart.x;
 
-            status =
-                "Traversing edge: " +
-                std::to_string(previousVertex) +
-                " -> " +
-                std::to_string(currentVertex) +
-                ".";
+            status = "Traversing edge: " + to_string(previousVertex) + " -> " + to_string(currentVertex) + ".";
         };
-
-    // ----------------------------------------------------
-    // MOVEMENT USING ARROW KEYS OR WASD
-    // ----------------------------------------------------
 
     auto moveInDirection = [&](int dx, int dy)
         {
@@ -967,17 +807,9 @@ int main() {
                 status = "No connected district in that direction.";
         };
 
-    // ----------------------------------------------------
-    // INITIALIZE MISSION
-    // ----------------------------------------------------
-
     resetMission();
 
-    sf::Clock clock;
-
-    // ====================================================
-    // MAIN GAME LOOP
-    // ====================================================
+    Clock clock;
 
     while (window.isOpen())
     {
@@ -986,52 +818,48 @@ int main() {
         if (dt > 0.04f)
             dt = 0.04f;
 
-        sf::Event event;
-
-        // =================================================
-        // EVENTS
-        // =================================================
+        Event event;
 
         while (window.pollEvent(event))
         {
-            if (event.type == sf::Event::Closed)
+            if (event.type == Event::Closed)
                 window.close();
 
-            if (inMainMenu && nameEntry && event.type == sf::Event::TextEntered)
+            if (inMainMenu && nameEntry && event.type == Event::TextEntered)
             {
                 if (event.text.unicode == 8 && !playerName.empty()) playerName.pop_back();
                 else if (event.text.unicode >= 32 && event.text.unicode < 127 && playerName.size() < 18) playerName += static_cast<char>(event.text.unicode);
             }
 
-            if (event.type == sf::Event::MouseWheelScrolled && inMainMenu && showInstructions)
+            if (event.type == Event::MouseWheelScrolled && inMainMenu && showInstructions)
             {
                 if (event.mouseWheelScroll.delta < 0 && instructionScroll < 6) ++instructionScroll;
                 else if (event.mouseWheelScroll.delta > 0 && instructionScroll > 0) --instructionScroll;
             }
 
-            if (event.type == sf::Event::KeyPressed)
+            if (event.type == Event::KeyPressed)
             {
                 if (inMainMenu)
                 {
                     if (showInstructions)
                     {
-                        if (event.key.code == sf::Keyboard::Escape || event.key.code == sf::Keyboard::BackSpace)
+                        if (event.key.code == Keyboard::Escape || event.key.code == Keyboard::BackSpace)
                         {
                             showInstructions = false; instructionScroll = 0;
                         }
-                        else if (event.key.code == sf::Keyboard::Down || event.key.code == sf::Keyboard::PageDown)
+                        else if (event.key.code == Keyboard::Down || event.key.code == Keyboard::PageDown)
                         {
                             if (instructionScroll < 6) ++instructionScroll;
                         }
-                        else if (event.key.code == sf::Keyboard::Up || event.key.code == sf::Keyboard::PageUp)
+                        else if (event.key.code == Keyboard::Up || event.key.code == Keyboard::PageUp)
                         {
                             if (instructionScroll > 0) --instructionScroll;
                         }
                     }
                     else if (nameEntry)
                     {
-                        if (event.key.code == sf::Keyboard::Escape) { nameEntry = false; playerName.clear(); }
-                        else if (event.key.code == sf::Keyboard::Enter)
+                        if (event.key.code == Keyboard::Escape) { nameEntry = false; playerName.clear(); }
+                        else if (event.key.code == Keyboard::Enter)
                         {
                             if (playerName.empty()) menuMessage = "Please type your name first.";
                             else { inMainMenu = false; nameEntry = false; mission = 1; resetMission(); }
@@ -1039,25 +867,22 @@ int main() {
                     }
                     else
                     {
-                        if (event.key.code == sf::Keyboard::Escape) window.close();
-                        else if (event.key.code == sf::Keyboard::Up || event.key.code == sf::Keyboard::W) menuSelection = (menuSelection + 3) % 4;
-                        else if (event.key.code == sf::Keyboard::Down || event.key.code == sf::Keyboard::S) menuSelection = (menuSelection + 1) % 4;
-                        else if (event.key.code == sf::Keyboard::Enter)
+                        if (event.key.code == Keyboard::Escape) window.close();
+                        else if (event.key.code == Keyboard::Up || event.key.code == Keyboard::W) menuSelection = (menuSelection + 3) % 4;
+                        else if (event.key.code == Keyboard::Down || event.key.code == Keyboard::S) menuSelection = (menuSelection + 1) % 4;
+                        else if (event.key.code == Keyboard::Enter)
                         {
                             if (menuSelection == 0) { nameEntry = true; playerName.clear(); menuMessage = "Type your name, then press ENTER."; }
                             else if (menuSelection == 1) { showInstructions = true; instructionScroll = 0; }
                             else if (menuSelection == 2) showLeaderboard = true;
                             else window.close();
                         }
-                        else if (event.key.code == sf::Keyboard::Tab) showLeaderboard = !showLeaderboard;
-                        else if (event.key.code == sf::Keyboard::BackSpace) { showLeaderboard = false; showInstructions = false; }
+                        else if (event.key.code == Keyboard::Tab) showLeaderboard = !showLeaderboard;
+                        else if (event.key.code == Keyboard::BackSpace) { showLeaderboard = false; showInstructions = false; }
                     }
                     continue;
                 }
-                // -----------------------------------------
-                // RETURN TO MAIN MENU
-                // -----------------------------------------
-                if (event.key.code == sf::Keyboard::M)
+                if (event.key.code == Keyboard::M)
                 {
                     // Save the current session score before returning to the menu.
                     saveLeaderboard();
@@ -1068,25 +893,13 @@ int main() {
                     menuMessage = "Returned to main menu. Your score is saved.";
                 }
 
-                // -----------------------------------------
-                // EXIT
-                // -----------------------------------------
-
-                if (event.key.code == sf::Keyboard::Escape)
+                if (event.key.code == Keyboard::Escape)
                     window.close();
 
-                // -----------------------------------------
-                // RESTART
-                // -----------------------------------------
-
-                if (event.key.code == sf::Keyboard::R)
+                if (event.key.code == Keyboard::R)
                     resetMission();
 
-                // -----------------------------------------
-                // F5: START QUIZ OR RUN ALGORITHM
-                // -----------------------------------------
-
-                if (event.key.code == sf::Keyboard::F5)
+                if (event.key.code == Keyboard::F5)
                 {
                     if (mission == 1)
                     {
@@ -1097,8 +910,7 @@ int main() {
                         mapQuestionAnswered = false;
                         mapQuizComplete = false;
 
-                        mapFeedback =
-                            "Select your answer using keys 1-4.";
+                        mapFeedback = "Select your answer using keys 1-4.";
 
                         status = "City Knowledge Check started.";
                     }
@@ -1127,68 +939,48 @@ int main() {
                     }
                 }
 
-                // -----------------------------------------
-                // LEVEL 1: ANSWER SELECTION
-                // -----------------------------------------
-
-                if (mission == 1 &&
-                    mapQuizStarted &&
-                    !mapQuestionAnswered &&
-                    !mapQuizComplete)
+                if (mission == 1 &&  mapQuizStarted && !mapQuestionAnswered && !mapQuizComplete)
                 {
                     int selectedOption = 0;
 
-                    if (event.key.code == sf::Keyboard::Num1)
+                    if (event.key.code == Keyboard::Num1)
                         selectedOption = 1;
 
-                    else if (event.key.code == sf::Keyboard::Num2)
+                    else if (event.key.code == Keyboard::Num2)
                         selectedOption = 2;
 
-                    else if (event.key.code == sf::Keyboard::Num3)
+                    else if (event.key.code == Keyboard::Num3)
                         selectedOption = 3;
 
-                    else if (event.key.code == sf::Keyboard::Num4)
+                    else if (event.key.code == Keyboard::Num4)
                         selectedOption = 4;
 
                     if (selectedOption != 0)
                     {
-                        if (selectedOption ==
-                            getMapCorrectOption(mapQuestion))
+                        if (selectedOption == getMapCorrectOption(mapQuestion))
                         {
                             mapCorrectAnswers++;
                             sessionCorrect++;
 
-                            mapFeedback =
-                                "CORRECT! " +
-                                getMapExplanation(mapQuestion);
+                            mapFeedback = "CORRECT! " + getMapExplanation(mapQuestion);
                         }
                         else
                         {
-                            mapFeedback =
-                                "INCORRECT! " +
-                                getMapExplanation(mapQuestion);
+                            mapFeedback =  "INCORRECT! " + getMapExplanation(mapQuestion);
                         }
 
                         mapQuestionAnswered = true;
                     }
                 }
 
-                // -----------------------------------------
-                // LEVEL 1: NEXT QUESTION
-                // -----------------------------------------
-
-                if (mission == 1 &&
-                    mapQuizStarted &&
-                    mapQuestionAnswered &&
-                    event.key.code == sf::Keyboard::Enter)
+                if (mission == 1 && mapQuizStarted && mapQuestionAnswered && event.key.code == Keyboard::Enter)
                 {
                     if (mapQuestion == 4)
                     {
                         mapQuizComplete = true;
                         if (!scoreSavedForMission[mission]) { saveLeaderboard(); scoreSavedForMission[mission] = true; }
 
-                        mapFeedback =
-                            "Knowledge Check completed!";
+                        mapFeedback = "Knowledge Check completed!";
                     }
                     else
                     {
@@ -1196,22 +988,17 @@ int main() {
 
                         mapQuestionAnswered = false;
 
-                        mapFeedback =
-                            "Select your answer using keys 1-4.";
+                        mapFeedback =  "Select your answer using keys 1-4.";
                     }
                 }
 
-                // -----------------------------------------
-                // ACT 2 QUIZ: ANSWERS AND NEXT QUESTION
-                // -----------------------------------------
-                if (isActQuizMission() && act2QuizStarted &&
-                    !act2QuestionAnswered && !act2QuizComplete)
+                if (isActQuizMission() && act2QuizStarted && !act2QuestionAnswered && !act2QuizComplete)
                 {
                     int selectedOption = 0;
-                    if (event.key.code == sf::Keyboard::Num1 || event.key.code == sf::Keyboard::Numpad1) selectedOption = 1;
-                    else if (event.key.code == sf::Keyboard::Num2 || event.key.code == sf::Keyboard::Numpad2) selectedOption = 2;
-                    else if (event.key.code == sf::Keyboard::Num3 || event.key.code == sf::Keyboard::Numpad3) selectedOption = 3;
-                    else if (event.key.code == sf::Keyboard::Num4 || event.key.code == sf::Keyboard::Numpad4) selectedOption = 4;
+                    if (event.key.code == Keyboard::Num1 || event.key.code == Keyboard::Numpad1) selectedOption = 1;
+                    else if (event.key.code == Keyboard::Num2 || event.key.code == Keyboard::Numpad2) selectedOption = 2;
+                    else if (event.key.code == Keyboard::Num3 || event.key.code == Keyboard::Numpad3) selectedOption = 3;
+                    else if (event.key.code == Keyboard::Num4 || event.key.code == Keyboard::Numpad4) selectedOption = 4;
 
                     if (selectedOption != 0)
                     {
@@ -1229,13 +1016,16 @@ int main() {
                     }
                 }
 
-                if (isActQuizMission() && act2QuizStarted &&
-                    act2QuestionAnswered && event.key.code == sf::Keyboard::Enter)
+                if (isActQuizMission() && act2QuizStarted &&  act2QuestionAnswered && event.key.code == Keyboard::Enter)
                 {
                     if (act2Question >= 4)
                     {
                         act2QuizComplete = true;
-                        if (!scoreSavedForMission[mission]) { saveLeaderboard(); scoreSavedForMission[mission] = true; }
+                        if (!scoreSavedForMission[mission]) {
+                            saveLeaderboard();
+                            scoreSavedForMission[mission] = true;
+                        }
+
                         act2Feedback = "Mission knowledge check complete.";
                     }
                     else
@@ -1246,144 +1036,87 @@ int main() {
                     }
                 }
 
-                // -----------------------------------------
-                // F6: STEP THROUGH ALGORITHM EVENTS
-                // Missions 2-10 only.
-                // -----------------------------------------
-
-                if (event.key.code == sf::Keyboard::F6 &&
-                    mission != 1 &&
-                    algorithmEvents.getEventCount() > 0)
+                if (event.key.code == Keyboard::F6 && mission != 1 && algorithmEvents.getEventCount() > 0)
                 {
-                    if (eventStep + 1 <
-                        algorithmEvents.getEventCount())
+                    if (eventStep + 1 < algorithmEvents.getEventCount())
                     {
                         eventStep++;
                     }
 
-                    const AlgorithmEvent* e =
-                        algorithmEvents.getEventAt(eventStep);
+                    const AlgorithmEvent* e = algorithmEvents.getEventAt(eventStep);
 
                     if (e)
                     {
-                        status =
-                            "Step " +
-                            std::to_string(eventStep + 1) +
-                            "/" +
-                            std::to_string(
-                                algorithmEvents.getEventCount()
-                            ) +
-                            ": " +
-                            e->message;
+                        status = "Step " +  to_string(eventStep + 1) +  "/" + to_string( algorithmEvents.getEventCount() ) +  ": " + e->message;
                     }
                 }
 
-                // -----------------------------------------
-                // CHARACTER MOVEMENT
-                // -----------------------------------------
-
-                if (event.key.code == sf::Keyboard::Up ||
-                    event.key.code == sf::Keyboard::W)
+                if (event.key.code == Keyboard::Up ||event.key.code == Keyboard::W)
                 {
                     moveInDirection(0, -1);
                 }
 
-                if (event.key.code == sf::Keyboard::Down ||
-                    event.key.code == sf::Keyboard::S)
+                if (event.key.code == Keyboard::Down ||  event.key.code == Keyboard::S)
                 {
                     moveInDirection(0, 1);
                 }
 
-                if (event.key.code == sf::Keyboard::Left ||
-                    event.key.code == sf::Keyboard::A)
+                if (event.key.code == Keyboard::Left || event.key.code == Keyboard::A)
                 {
                     moveInDirection(-1, 0);
                 }
 
-                if (event.key.code == sf::Keyboard::Right ||
-                    event.key.code == sf::Keyboard::D)
+                if (event.key.code == Keyboard::Right || event.key.code == Keyboard::D)
                 {
                     moveInDirection(1, 0);
                 }
 
-                // -----------------------------------------
-                // CHANGE MISSION WITH PAGE UP / PAGE DOWN
-                // -----------------------------------------
-
-                if (currentMissionQuizComplete() &&
-                    event.key.code == sf::Keyboard::PageDown &&
-                    mission < levels.getMissionCount())
+                if (currentMissionQuizComplete() && event.key.code == Keyboard::PageDown && mission < levels.getMissionCount())
                 {
                     mission++;
                     resetMission();
                 }
-                else if (event.key.code == sf::Keyboard::PageDown &&
-                    mission < levels.getMissionCount() &&
-                    !currentMissionQuizComplete())
+                else if (event.key.code == Keyboard::PageDown &&  mission < levels.getMissionCount() &&!currentMissionQuizComplete())
                 {
                     status = "Complete all five quiz questions before moving to the next mission.";
                 }
 
-                if ((mission != 1 || mapQuizComplete) &&
-                    event.key.code == sf::Keyboard::PageUp &&
-                    mission > 1)
+                if ((mission != 1 || mapQuizComplete) && event.key.code == Keyboard::PageUp &&  mission > 1)
                 {
                     mission--;
                     resetMission();
                 }
 
-                // -----------------------------------------
-                // NUMBER KEYS TO CHANGE MISSION
-                // Disabled while Mission 1 quiz is active.
-                // -----------------------------------------
-
-                if (event.key.code >= sf::Keyboard::Num1 &&
-                    event.key.code <= sf::Keyboard::Num9)
+                if (event.key.code >= Keyboard::Num1 && event.key.code <= Keyboard::Num9)
                 {
-                    int n =
-                        int(event.key.code) -
-                        int(sf::Keyboard::Num1) + 1;
+                    int n = int(event.key.code) - int(Keyboard::Num1) + 1;
 
-                    if (n <= levels.getMissionCount() &&
-                        (n < mission || (n > mission && currentMissionQuizComplete())))
+                    if (n <= levels.getMissionCount() && (n < mission || (n > mission && currentMissionQuizComplete())))
                     {
                         mission = n;
                         resetMission();
                     }
                 }
 
-                if (event.key.code == sf::Keyboard::Num0 &&
-                    levels.getMissionCount() >= 10 &&
-                    (10 < mission || (10 > mission && currentMissionQuizComplete())))
+                if (event.key.code == Keyboard::Num0 &&  levels.getMissionCount() >= 10 && (10 < mission || (10 > mission && currentMissionQuizComplete())))
                 {
                     mission = 10;
                     resetMission();
                 }
             }
 
-            // =================================================
-            // MOUSE CLICK MOVEMENT
-            // =================================================
-
-            if (event.type == sf::Event::MouseButtonPressed &&
-                event.mouseButton.button == sf::Mouse::Left &&
-                !travelling)
+            if (event.type == Event::MouseButtonPressed && event.mouseButton.button == Mouse::Left && !travelling)
             {
-                sf::Vector2f mouse(
-                    (float)event.mouseButton.x,
-                    (float)event.mouseButton.y
-                );
+                Vector2f mouse( (float)event.mouseButton.x,  (float)event.mouseButton.y );
 
-                for (int i = 0;
-                    graph && i < graph->getVertexCount();
-                    i++)
+                for (int i = 0; graph && i < graph->getVertexCount(); i++)
                 {
                     const ::Vertex* v = graph->getVertexAt(i);
 
                     if (!v)
                         continue;
 
-                    sf::Vector2f p = screenPos(v);
+                    Vector2f p = screenPos(v);
 
                     if (GameHelper::distance(mouse, p) <= GameHelper::NODE_RADIUS + 8.f)
                     {
@@ -1395,14 +1128,9 @@ int main() {
                             break;
                         }
 
-                        if (!GameHelper::edgeAllows(
-                            graph,
-                            currentVertex,
-                            v->id
-                        ))
+                        if (!GameHelper::edgeAllows(graph, currentVertex, v->id ))
                         {
-                            status =
-                                "No permitted street connects these districts. Follow the graph edges.";
+                            status = "No permitted street connects these districts. Follow the graph edges.";
 
                             break;
                         }
@@ -1415,10 +1143,6 @@ int main() {
             }
         }
 
-        // =================================================
-        // CHARACTER ANIMATION
-        // =================================================
-
         if (travelling)
         {
             moveTime += dt;
@@ -1430,8 +1154,7 @@ int main() {
 
             t = t * t * (3.f - 2.f * t);
 
-            actorPos =
-                moveStart + (moveEnd - moveStart) * t;
+            actorPos = moveStart + (moveEnd - moveStart) * t;
 
             animTime += dt;
 
@@ -1447,10 +1170,7 @@ int main() {
 
                 actorPos = moveEnd;
 
-                status =
-                    "Arrived at district " +
-                    std::to_string(currentVertex) +
-                    ". Choose the next legal edge.";
+                status =  "Arrived at district " +  to_string(currentVertex) + ". Choose the next legal edge.";
             }
         }
         else
@@ -1464,33 +1184,33 @@ int main() {
             }
         }
 
-        // Dedicated menu/name screens: do not render the mission underneath.
         if (inMainMenu)
         {
-            window.clear(sf::Color(7, 15, 29));
+            window.clear(Color(7, 15, 29));
             if (menuBackgroundLoaded) window.draw(menuBackgroundSprite);
-            sf::RectangleShape shade(sf::Vector2f((float)GameHelper::WINDOW_W, (float)GameHelper::WINDOW_H));
-            shade.setFillColor(sf::Color(5, 12, 27, 150)); window.draw(shade);
-            drawText("FROSTBOUND HEIST", 42, sf::Vector2f(365.f, 70.f), GameHelper::GOLD);
-            drawText("THE WINTER ESCAPE NETWORK", 22, sf::Vector2f(390.f, 130.f), GameHelper::CYAN);
-            sf::RectangleShape panel(sf::Vector2f(620.f, 430.f));
-            panel.setPosition(330.f, 190.f); panel.setFillColor(sf::Color(8, 18, 32, 225));
-            panel.setOutlineThickness(2.f); panel.setOutlineColor(sf::Color(180, 205, 225)); window.draw(panel);
+            RectangleShape shade(Vector2f((float)GameHelper::WINDOW_W, (float)GameHelper::WINDOW_H));
+            shade.setFillColor(Color(5, 12, 27, 150)); window.draw(shade);
+            drawText("FROSTBOUND HEIST", 42, Vector2f(365.f, 70.f), GameHelper::GOLD);
+            drawText("THE WINTER ESCAPE NETWORK", 22, Vector2f(390.f, 130.f), GameHelper::CYAN);
+            RectangleShape panel(Vector2f(620.f, 430.f));
+            panel.setPosition(330.f, 190.f); panel.setFillColor(Color(8, 18, 32, 225));
+            panel.setOutlineThickness(2.f); panel.setOutlineColor(Color(180, 205, 225)); window.draw(panel);
+
             if (nameEntry)
             {
-                drawText("PLAYER NAME", 24, sf::Vector2f(515.f, 270.f), GameHelper::CYAN);
-                drawText(playerName + "_", 28, sf::Vector2f(490.f, 335.f), sf::Color::White);
-                drawText("ENTER: CONTINUE   |   ESC: BACK", 17, sf::Vector2f(430.f, 430.f), GameHelper::GOLD);
-                drawText(menuMessage, 16, sf::Vector2f(430.f, 490.f), sf::Color::White);
+                drawText("PLAYER NAME", 24, Vector2f(515.f, 270.f), GameHelper::CYAN);
+                drawText(playerName + "_", 28, Vector2f(490.f, 335.f), Color::White);
+                drawText("ENTER: CONTINUE   |   ESC: BACK", 17, Vector2f(430.f, 430.f), GameHelper::GOLD);
+                drawText(menuMessage, 16, Vector2f(430.f, 490.f), Color::White);
             }
             else if (showInstructions)
             {
-                drawText("MISSION GUIDE", 28, sf::Vector2f(520.f, 210.f), GameHelper::GOLD);
-                sf::RectangleShape guidePanel(sf::Vector2f(560.f, 285.f));
+                drawText("MISSION GUIDE", 28, Vector2f(520.f, 210.f), GameHelper::GOLD);
+                RectangleShape guidePanel(Vector2f(560.f, 285.f));
                 guidePanel.setPosition(360.f, 255.f);
-                guidePanel.setFillColor(sf::Color(12, 25, 42, 210));
+                guidePanel.setFillColor(Color(12, 25, 42, 210));
                 guidePanel.setOutlineThickness(1.f);
-                guidePanel.setOutlineColor(sf::Color(150, 185, 210));
+                guidePanel.setOutlineColor(Color(150, 185, 210));
                 window.draw(guidePanel);
                 const char* guideLines[] = {
                     "MISSION FLOW: Complete missions in order, 1 to 10.",
@@ -1513,52 +1233,44 @@ int main() {
                 {
                     int line = instructionScroll + i;
                     if (line < guideCount)
-                        drawText(guideLines[line], 15, sf::Vector2f(385.f, 278.f + i * 32.f), sf::Color::White);
+                        drawText(guideLines[line], 15, Vector2f(385.f, 278.f + i * 32.f), Color::White);
                 }
-                drawText("UP/DOWN or PAGE UP/DOWN: SCROLL", 14, sf::Vector2f(455.f, 555.f), GameHelper::CYAN);
-                drawText("BACKSPACE: BACK TO MENU", 15, sf::Vector2f(500.f, 590.f), GameHelper::GOLD);
+                drawText("UP/DOWN or PAGE UP/DOWN: SCROLL", 14, Vector2f(455.f, 555.f), GameHelper::CYAN);
+                drawText("BACKSPACE: BACK TO MENU", 15, Vector2f(500.f, 590.f), GameHelper::GOLD);
             }
             else if (showLeaderboard)
             {
                 loadLeaderboard();
-                drawText("LEADERBOARD", 28, sf::Vector2f(510.f, 220.f), GameHelper::GOLD);
-                drawText("RANK", 16, sf::Vector2f(420.f, 280.f), GameHelper::CYAN);
-                drawText("PLAYER", 16, sf::Vector2f(545.f, 280.f), GameHelper::CYAN);
-                drawText("CORRECT ANSWERS", 16, sf::Vector2f(760.f, 280.f), GameHelper::CYAN);
+                drawText("LEADERBOARD", 28, Vector2f(510.f, 220.f), GameHelper::GOLD);
+                drawText("RANK", 16, Vector2f(420.f, 280.f), GameHelper::CYAN);
+                drawText("PLAYER", 16, Vector2f(545.f, 280.f), GameHelper::CYAN);
+                drawText("CORRECT ANSWERS", 16, Vector2f(760.f, 280.f), GameHelper::CYAN);
                 for (int i = 0; i < leaderboardCount && i < 8; ++i)
                 {
                     float rowY = 320.f + i * 30.f;
-                    drawText(std::to_string(i + 1), 16, sf::Vector2f(430.f, rowY), sf::Color::White);
-                    drawText(leaderboard[i].name, 16, sf::Vector2f(545.f, rowY), sf::Color::White);
-                    drawText(std::to_string(leaderboard[i].score), 16, sf::Vector2f(810.f, rowY), sf::Color::White);
+                    drawText(to_string(i + 1), 16, Vector2f(430.f, rowY), Color::White);
+                    drawText(leaderboard[i].name, 16, Vector2f(545.f, rowY), Color::White);
+                    drawText(to_string(leaderboard[i].score), 16, Vector2f(810.f, rowY), Color::White);
                 }
-                drawText("BACKSPACE: BACK   |   TAB: MENU", 16, sf::Vector2f(455.f, 580.f), GameHelper::GOLD);
+                drawText("BACKSPACE: BACK   |   TAB: MENU", 16, Vector2f(455.f, 580.f), GameHelper::GOLD);
             }
             else
             {
                 const char* choices[4] = { "PLAY", "INSTRUCTIONS", "LEADERBOARD", "EXIT" };
                 for (int i = 0; i < 4; ++i)
                 {
-                    sf::RectangleShape item(sf::Vector2f(390.f, 58.f)); item.setPosition(445.f, 245.f + i * 76.f);
-                    item.setFillColor(i == menuSelection ? sf::Color(75, 105, 130, 230) : sf::Color(20, 35, 52, 220));
-                    item.setOutlineThickness(1.f); item.setOutlineColor(sf::Color(180, 205, 225)); window.draw(item);
-                    drawText(choices[i], 22, sf::Vector2f(560.f, 262.f + i * 76.f), i == menuSelection ? GameHelper::GOLD : sf::Color::White);
+                    RectangleShape item(Vector2f(390.f, 58.f)); item.setPosition(445.f, 245.f + i * 76.f);
+                    item.setFillColor(i == menuSelection ? Color(75, 105, 130, 230) : Color(20, 35, 52, 220));
+                    item.setOutlineThickness(1.f); item.setOutlineColor(Color(180, 205, 225)); window.draw(item);
+                    drawText(choices[i], 22, Vector2f(560.f, 262.f + i * 76.f), i == menuSelection ? GameHelper::GOLD : Color::White);
                 }
-                drawText("UP / DOWN: SELECT   |   ENTER: OPEN   |   ESC: EXIT", 15, sf::Vector2f(405.f, 565.f), GameHelper::CYAN);
+                drawText("UP / DOWN: SELECT   |   ENTER: OPEN   |   ESC: EXIT", 15, Vector2f(405.f, 565.f), GameHelper::CYAN);
             }
             window.display();
             continue;
         }
 
-        // =================================================
-        // DRAWING
-        // =================================================
-
         window.clear(GameHelper::INK);
-
-        // -------------------------------------------------
-        // BACKGROUND
-        // -------------------------------------------------
 
         if (backgroundLoaded)
         {
@@ -1566,12 +1278,12 @@ int main() {
         }
         else
         {
-            window.clear(sf::Color(8, 13, 25));
+            window.clear(Color(8, 13, 25));
 
-            sf::CircleShape moon(78.f);
+            CircleShape moon(78.f);
 
             moon.setPosition(760.f, 150.f);
-            moon.setFillColor(sf::Color(35, 55, 83, 100));
+            moon.setFillColor(Color(35, 55, 83, 100));
 
             window.draw(moon);
 
@@ -1581,245 +1293,138 @@ int main() {
                 float w = 42.f + (i % 4) * 17.f;
                 float h = 150.f + (i % 6) * 42.f;
 
-                sf::RectangleShape building(
-                    sf::Vector2f(w, h)
-                );
+                RectangleShape building( Vector2f(w, h) );
 
-                building.setPosition(
-                    i * 56.f,
-                    684.f - h
-                );
+                building.setPosition( i * 56.f,  684.f - h  );
 
-                building.setFillColor(
-                    sf::Color(
-                        12 + (i % 3) * 3,
-                        22 + (i % 4) * 3,
-                        39 + (i % 3) * 5
-                    )
-                );
+                building.setFillColor( Color(  12 + (i % 3) * 3, 22 + (i % 4) * 3, 39 + (i % 3) * 5  ) );
 
                 window.draw(building);
 
                 for (int j = 0; j < 4; j++)
                 {
-                    sf::RectangleShape light(
-                        sf::Vector2f(4.f, 8.f)
-                    );
+                    RectangleShape light(  Vector2f(4.f, 8.f) );
 
-                    light.setPosition(
-                        i * 56.f + 9.f + (j % 2) * 13.f,
-                        684.f - h + 18.f + j * 24.f
-                    );
+                    light.setPosition( i * 56.f + 9.f + (j % 2) * 13.f,  684.f - h + 18.f + j * 24.f );
 
-                    light.setFillColor(
-                        sf::Color(52, 190, 205, 105)
-                    );
+                    light.setFillColor( Color(52, 190, 205, 105) );
 
                     window.draw(light);
                 }
             }
 
-            sf::RectangleShape road(
-                sf::Vector2f(950.f, 78.f)
-            );
+            RectangleShape road(  Vector2f(950.f, 78.f) );
 
             road.setPosition(0.f, 606.f);
-            road.setFillColor(sf::Color(8, 12, 20, 230));
+            road.setFillColor(Color(8, 12, 20, 230));
 
             window.draw(road);
 
             for (int i = 0; i < 16; i++)
             {
-                sf::RectangleShape dash(
-                    sf::Vector2f(28.f, 3.f)
-                );
+                RectangleShape dash(  Vector2f(28.f, 3.f) );
 
                 dash.setPosition(i * 62.f, 644.f);
 
                 dash.setFillColor(
-                    sf::Color(70, 190, 205, 110)
+                    Color(70, 190, 205, 110)
                 );
 
                 window.draw(dash);
             }
         }
 
-        // -------------------------------------------------
-        // GRAPH STAGE
-        // -------------------------------------------------
-
-        sf::RectangleShape graphStage(
-            sf::Vector2f(950.f, GameHelper::WINDOW_H - 148.f)
-        );
+        RectangleShape graphStage(  Vector2f(950.f, GameHelper::WINDOW_H - 148.f) );
 
         graphStage.setPosition(0.f, 112.f);
-        graphStage.setFillColor(sf::Color(5, 18, 35, 205));
+        graphStage.setFillColor(Color(5, 18, 35, 205));
         graphStage.setOutlineThickness(2.f);
-        graphStage.setOutlineColor(
-            sf::Color(210, 235, 255, 120)
-        );
+        graphStage.setOutlineColor( Color(210, 235, 255, 120) );
 
         window.draw(graphStage);
 
-        sf::RectangleShape graphRail(
-            sf::Vector2f(5.f, GameHelper::WINDOW_H - 148.f)
-        );
+        RectangleShape graphRail( Vector2f(5.f, GameHelper::WINDOW_H - 148.f) );
 
         graphRail.setPosition(944.f, 112.f);
-        graphRail.setFillColor(sf::Color(190, 42, 62, 235));
+        graphRail.setFillColor(Color(190, 42, 62, 235));
 
         window.draw(graphRail);
 
-        // -------------------------------------------------
-        // HEADER
-        // -------------------------------------------------
+        RectangleShape header(  Vector2f((float)GameHelper::WINDOW_W, 112.f) );
 
-        sf::RectangleShape header(
-            sf::Vector2f((float)GameHelper::WINDOW_W, 112.f)
-        );
-
-        header.setFillColor(
-            sf::Color(7, 12, 20, 242)
-        );
+        header.setFillColor(  Color(7, 12, 20, 242) );
 
         window.draw(header);
 
-        // -------------------------------------------------
-        // SIDEBAR
-        // -------------------------------------------------
-
-        sf::RectangleShape sidebar(
-            sf::Vector2f(330.f, GameHelper::WINDOW_H - 112.f)
-        );
+        RectangleShape sidebar(  Vector2f(330.f, GameHelper::WINDOW_H - 112.f) );
 
         sidebar.setPosition(950.f, 112.f);
-        sidebar.setFillColor(sf::Color(7, 20, 38, 246));
+        sidebar.setFillColor(Color(7, 20, 38, 246));
         sidebar.setOutlineThickness(2.f);
-        sidebar.setOutlineColor(
-            sf::Color(235, 241, 255, 220)
-        );
+        sidebar.setOutlineColor(  Color(235, 241, 255, 220) );
 
         window.draw(sidebar);
 
-        sf::RectangleShape sidebarTop(
-            sf::Vector2f(330.f, 8.f)
-        );
+        RectangleShape sidebarTop( Vector2f(330.f, 8.f) );
 
         sidebarTop.setPosition(950.f, 112.f);
-        sidebarTop.setFillColor(sf::Color(190, 42, 62));
+        sidebarTop.setFillColor(Color(190, 42, 62));
 
         window.draw(sidebarTop);
 
-        // -------------------------------------------------
-        // SNOWFLAKE DECORATION
-        // -------------------------------------------------
-
         for (int i = 0; i < 5; i++)
         {
-            sf::CircleShape flake(2.2f);
+            CircleShape flake(2.2f);
 
-            flake.setPosition(
-                1235.f + i * 9.f,
-                139.f + (i % 2) * 5.f
-            );
+            flake.setPosition(  1235.f + i * 9.f, 139.f + (i % 2) * 5.f );
 
-            flake.setFillColor(
-                sf::Color(230, 247, 255, 230)
-            );
+            flake.setFillColor( sf::Color(230, 247, 255, 230) );
 
             window.draw(flake);
         }
 
-        sf::Vertex flakeLines[] =
-        {
-            sf::Vertex(
-                sf::Vector2f(1247.f, 164.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1261.f, 164.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1254.f, 157.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1254.f, 171.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1249.f, 159.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1259.f, 169.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1249.f, 169.f),
-                sf::Color(225, 245, 255)
-            ),
-            sf::Vertex(
-                sf::Vector2f(1259.f, 159.f),
-                sf::Color(225, 245, 255)
-            )
+        sf::Vertex flakeLines[] ={
+            sf::Vertex(  sf::Vector2f(1247.f, 164.f), Color(225, 245, 255)  ),
+
+            sf::Vertex( sf::Vector2f(1261.f, 164.f), Color(225, 245, 255) ),
+
+            sf::Vertex(  sf::Vector2f(1254.f, 157.f),  Color(225, 245, 255) ),
+
+            sf::Vertex(  sf::Vector2f(1254.f, 171.f),  Color(225, 245, 255) ),
+
+            sf::Vertex(  sf::Vector2f(1249.f, 159.f), Color(225, 245, 255) ),
+            sf::Vertex( sf::Vector2f(1259.f, 169.f),   Color(225, 245, 255)  ),
+            sf::Vertex(   sf::Vector2f(1249.f, 169.f), Color(225, 245, 255)  ),
+            sf::Vertex(  sf::Vector2f(1259.f, 159.f),   Color(225, 245, 255) )
         };
 
-        window.draw(flakeLines, 8, sf::Lines);
+        window.draw(flakeLines, 8,Lines);
 
-        sf::CircleShape holly(5.f);
+        CircleShape holly(5.f);
 
         holly.setPosition(1218.f, 157.f);
-        holly.setFillColor(sf::Color(190, 42, 62));
+        holly.setFillColor(Color(190, 42, 62));
 
         window.draw(holly);
 
-        // -------------------------------------------------
-        // MISSION HEADER TEXT
-        // -------------------------------------------------
+        const MissionInfo* info = levels.getMissionInfo(mission);
 
-        const MissionInfo* info =
-            levels.getMissionInfo(mission);
+        drawText( "FROSTBOUND HEIST  /  THE WINTER ESCAPE NETWORK",   27,   Vector2f(28.f, 12.f),   GameHelper::GOLD);
 
-        drawText(
-            "FROSTBOUND HEIST  /  THE WINTER ESCAPE NETWORK",
-            27,
-            sf::Vector2f(28.f, 12.f),
-            GameHelper::GOLD
-        );
-
-        sf::RectangleShape headerRule(
-            sf::Vector2f(500.f, 2.f)
-        );
+        RectangleShape headerRule(  Vector2f(500.f, 2.f));
 
         headerRule.setPosition(30.f, 106.f);
-        headerRule.setFillColor(
-            sf::Color(151, 219, 242, 170)
-        );
+        headerRule.setFillColor(  Color(151, 219, 242, 170) );
 
         window.draw(headerRule);
 
-        drawText(
-            "WINTER ACT " +
-            std::to_string(info ? info->actNumber : 1) +
-            "   MISSION " +
-            std::to_string(mission) +
-            " / 10",
-            16,
-            sf::Vector2f(30.f, 52.f),
-            GameHelper::CYAN
-        );
+        drawText(  "WINTER ACT " + to_string(info ? info->actNumber : 1) +  "   MISSION " +  to_string(mission) +  " / 10", 16, Vector2f(30.f, 52.f), GameHelper::CYAN );
 
         drawText(
             info ? info->title : "Graph Mission",
             24,
-            sf::Vector2f(30.f, 73.f)
+            Vector2f(30.f, 73.f)
         );
-
-        // =================================================
-        // DRAW GRAPH EDGES
-        // =================================================
 
         for (int i = 0;
             graph && i < graph->getEdgeCount();
@@ -1836,7 +1441,7 @@ int main() {
             if (!a || !b)
                 continue;
 
-            sf::Vector2f p = screenPos(a);
+            Vector2f p = screenPos(a);
             sf::Vector2f q = screenPos(b);
 
             bool used =
@@ -1851,50 +1456,50 @@ int main() {
                 sf::Vertex(
                     p,
                     used
-                    ? sf::Color(255, 218, 145)
-                    : sf::Color(185, 235, 255)
+                    ? Color(255, 218, 145)
+                    : Color(185, 235, 255)
                 ),
 
                 sf::Vertex(
                     q,
                     used
-                    ? sf::Color(255, 218, 145)
-                    : sf::Color(185, 235, 255)
+                    ? Color(255, 218, 145)
+                    : Color(185, 235, 255)
                 )
             };
 
-            window.draw(line, 2, sf::Lines);
+            window.draw(line, 2, Lines);
 
             sf::Vector2f mid = (p + q) * 0.5f;
 
-            sf::CircleShape labelBG(13.f);
+            CircleShape labelBG(13.f);
 
             labelBG.setOrigin(13.f, 13.f);
             labelBG.setPosition(mid);
             labelBG.setFillColor(
-                sf::Color(5, 19, 35, 245)
+                Color(5, 19, 35, 245)
             );
 
             labelBG.setOutlineThickness(1.f);
 
             labelBG.setOutlineColor(
                 used
-                ? sf::Color(255, 218, 145)
-                : sf::Color(190, 42, 62)
+                ? Color(255, 218, 145)
+                : Color(190, 42, 62)
             );
 
             window.draw(labelBG);
 
-            std::string label =
+            string label =
                 mission == 10
-                ? "c" + std::to_string(e->capacity)
-                : "w" + std::to_string(e->weight);
+                ? "c" + to_string(e->capacity)
+                : "w" + to_string(e->weight);
 
             drawText(
                 label,
                 12,
                 sf::Vector2f(mid.x - 12.f, mid.y - 8.f),
-                used ? GameHelper::GOLD : sf::Color(210, 222, 231)
+                used ? GameHelper::GOLD : Color(210, 222, 231)
             );
 
             // Directed edge arrow.
@@ -1902,7 +1507,7 @@ int main() {
             {
                 sf::Vector2f d = q - p;
 
-                float len = std::sqrt(
+                float len = sqrt(
                     d.x * d.x + d.y * d.y
                 );
 
@@ -1915,7 +1520,7 @@ int main() {
 
                     sf::Vector2f perp(-d.y, d.x);
 
-                    sf::ConvexShape arrow;
+                    ConvexShape arrow;
 
                     arrow.setPointCount(3);
 
@@ -1934,7 +1539,7 @@ int main() {
                     arrow.setFillColor(
                         used
                         ? GameHelper::GOLD
-                        : sf::Color(230, 245, 255)
+                        : Color(230, 245, 255)
                     );
 
                     window.draw(arrow);
@@ -1942,9 +1547,6 @@ int main() {
             }
         }
 
-        // =================================================
-        // DRAW GRAPH VERTICES
-        // =================================================
 
         for (int i = 0;
             graph && i < graph->getVertexCount();
@@ -1955,9 +1557,9 @@ int main() {
             if (!v)
                 continue;
 
-            sf::Vector2f p = screenPos(v);
+            Vector2f p = screenPos(v);
 
-            sf::CircleShape node(GameHelper::NODE_RADIUS);
+            CircleShape node(GameHelper::NODE_RADIUS);
 
             node.setOrigin(
                 GameHelper::NODE_RADIUS,
@@ -1968,10 +1570,10 @@ int main() {
 
             node.setFillColor(
                 v->id == currentVertex
-                ? sf::Color(198, 38, 57)
+                ? Color(198, 38, 57)
                 : (wasVisited(v->id)
-                    ? sf::Color(127, 35, 54)
-                    : sf::Color(45, 32, 49))
+                    ? Color(127, 35, 54)
+                    : Color(45, 32, 49))
             );
 
             node.setOutlineThickness(
@@ -1980,16 +1582,16 @@ int main() {
 
             node.setOutlineColor(
                 v->id == currentVertex
-                ? sf::Color(255, 245, 218)
+                ? Color(255, 245, 218)
                 : (wasVisited(v->id)
-                    ? sf::Color(255, 205, 153)
-                    : sf::Color(194, 235, 255))
+                    ? Color(255, 205, 153)
+                    : Color(194, 235, 255))
             );
 
             window.draw(node);
 
             // Snow cap.
-            sf::CircleShape snowCap(
+            CircleShape snowCap(
                 GameHelper::NODE_RADIUS - 3.f,
                 30
             );
@@ -2003,12 +1605,12 @@ int main() {
             snowCap.setScale(1.f, 0.48f);
 
             snowCap.setFillColor(
-                sf::Color(235, 247, 255, 245)
+                Color(235, 247, 255, 245)
             );
 
             window.draw(snowCap);
 
-            sf::CircleShape snowSpark(2.4f);
+            CircleShape snowSpark(2.4f);
 
             snowSpark.setPosition(
                 p.x - 13.f,
@@ -2016,7 +1618,7 @@ int main() {
             );
 
             snowSpark.setFillColor(
-                sf::Color(255, 255, 255, 235)
+                Color(255, 255, 255, 235)
             );
 
             window.draw(snowSpark);
@@ -2029,26 +1631,23 @@ int main() {
             drawText(
                 v->name,
                 14,
-                sf::Vector2f(
+                Vector2f(
                     p.x - nameOffset,
                     p.y + GameHelper::NODE_RADIUS + 7.f
                 ),
                 wasVisited(v->id)
                 ? GameHelper::CYAN
-                : sf::Color(225, 233, 240)
+                : Color(225, 233, 240)
             );
 
             drawText(
-                std::to_string(v->id),
+                to_string(v->id),
                 13,
-                sf::Vector2f(p.x - 5.f, p.y - 9.f),
-                sf::Color::White
+                Vector2f(p.x - 5.f, p.y - 9.f),
+                Color::White
             );
         }
 
-        // =================================================
-        // CHARACTER SPRITE ANIMATION
-        // =================================================
 
         if (walkLoaded || idleLoaded)
         {
@@ -2060,7 +1659,7 @@ int main() {
                 );
 
                 character.setTextureRect(
-                    sf::IntRect(
+                    IntRect(
                         walkFrame * 48,
                         0,
                         48,
@@ -2076,7 +1675,7 @@ int main() {
                 );
 
                 character.setTextureRect(
-                    sf::IntRect(
+                    IntRect(
                         idleFrame * 48,
                         0,
                         48,
@@ -2101,7 +1700,7 @@ int main() {
         }
         else
         {
-            sf::CircleShape fallback(12.f);
+            CircleShape fallback(12.f);
 
             fallback.setOrigin(12.f, 12.f);
             fallback.setPosition(actorPos);
@@ -2110,29 +1709,25 @@ int main() {
             window.draw(fallback);
         }
 
-        // =================================================
-        // RIGHT-HAND MISSION PANEL
-        // =================================================
-
         drawText(
             "WINTER MISSION BRIEF",
             20,
-            sf::Vector2f(978.f, 139.f),
-            sf::Color(255, 224, 180)
+            Vector2f(978.f, 139.f),
+            Color(255, 224, 180)
         );
 
         drawText(
             info ? info->algorithmName : "Graph Algorithm",
             16,
-            sf::Vector2f(978.f, 174.f),
+            Vector2f(978.f, 174.f),
             GameHelper::CYAN
         );
 
         drawText(
             "YOUR WINTER OBJECTIVE",
             14,
-            sf::Vector2f(978.f, 220.f),
-            sf::Color(255, 105, 122)
+            Vector2f(978.f, 220.f),
+            Color(255, 105, 122)
         );
 
         if (info)
@@ -2144,51 +1739,46 @@ int main() {
                 246.f,
                 37,
                 22.f,
-                sf::Color::White
+                Color::White
             );
         }
 
-        // -------------------------------------------------
-        // ESCAPE ROUTE STATUS
-        // -------------------------------------------------
+    
 
         drawText(
             "ESCAPE ROUTE STATUS",
             14,
-            sf::Vector2f(978.f, 370.f),
-            sf::Color(255, 105, 122)
+            Vector2f(978.f, 370.f),
+            Color(255, 105, 122)
         );
 
         drawText(
             "Current node: " +
-            std::to_string(currentVertex),
+            to_string(currentVertex),
             15,
-            sf::Vector2f(978.f, 397.f),
+            Vector2f(978.f, 397.f),
             GameHelper::CYAN
         );
 
         drawText(
             "Visited: " +
-            std::to_string(visitedCount) +
+            to_string(visitedCount) +
             " / " +
-            std::to_string(
+            to_string(
                 graph ? graph->getVertexCount() : 0
             ),
             15,
-            sf::Vector2f(978.f, 423.f),
+            Vector2f(978.f, 423.f),
             GameHelper::CYAN
         );
 
-        // =================================================
-        // LEVEL 1: CITY KNOWLEDGE CHECK
-        // =================================================
 
         if (mission == 1)
         {
             drawText(
                 "CITY KNOWLEDGE CHECK",
                 15,
-                sf::Vector2f(978.f, 455.f),
+                Vector2f(978.f, 455.f),
                 GameHelper::GOLD
             );
 
@@ -2197,24 +1787,24 @@ int main() {
                 drawText(
                     "Explore the city first.",
                     13,
-                    sf::Vector2f(978.f, 490.f),
+                    Vector2f(978.f, 490.f),
                     GameHelper::CYAN
                 );
 
                 drawText(
                     "Press F5 to begin.",
                     13,
-                    sf::Vector2f(978.f, 520.f)
+                    Vector2f(978.f, 520.f)
                 );
             }
             else if (!mapQuizComplete)
             {
                 drawText(
                     "QUESTION " +
-                    std::to_string(mapQuestion + 1) +
+                    to_string(mapQuestion + 1) +
                     " / 5",
                     13,
-                    sf::Vector2f(978.f, 485.f),
+                    Vector2f(978.f, 485.f),
                     GameHelper::CYAN
                 );
 
@@ -2225,17 +1815,17 @@ int main() {
                     510.f,
                     37,
                     19.f,
-                    sf::Color::White
+                    Color::White
                 );
 
                 for (int i = 1; i <= 4; i++)
                 {
                     drawText(
-                        std::to_string(i) +
+                        to_string(i) +
                         ". " +
                         getMapOption(mapQuestion, i),
                         12,
-                        sf::Vector2f(
+                        Vector2f(
                             978.f,
                             535.f + (i - 1) * 24.f
                         )
@@ -2257,7 +1847,7 @@ int main() {
                     drawText(
                         "Press ENTER for next question.",
                         10,
-                        sf::Vector2f(978.f, 672.f),
+                        Vector2f(978.f, 672.f),
                         GameHelper::GOLD
                     );
                 }
@@ -2267,69 +1857,62 @@ int main() {
                 drawText(
                     "KNOWLEDGE CHECK COMPLETE",
                     13,
-                    sf::Vector2f(978.f, 490.f),
+                    Vector2f(978.f, 490.f),
                     GameHelper::GOLD
                 );
 
                 drawText(
                     "Correct answers: " +
-                    std::to_string(mapCorrectAnswers) +
+                    to_string(mapCorrectAnswers) +
                     " / 5",
                     15,
-                    sf::Vector2f(978.f, 525.f),
+                    Vector2f(978.f, 525.f),
                     GameHelper::CYAN
                 );
 
                 drawText(
                     "Press R to try again.",
                     12,
-                    sf::Vector2f(978.f, 560.f)
+                    Vector2f(978.f, 560.f)
                 );
             }
         }
 
-        // =================================================
-        // ACT 2: INTERACTIVE QUIZ FOR MISSIONS 3 & 4
-        // =================================================
         else if (isActQuizMission())
         {
-            drawText("ACT 2 KNOWLEDGE CHECK", 14, sf::Vector2f(978.f, 455.f), sf::Color(255, 105, 122));
+            drawText("ACT 2 KNOWLEDGE CHECK", 14, Vector2f(978.f, 455.f), Color(255, 105, 122));
             if (!act2QuizStarted)
             {
                 drawWrappedText("Press F5 to begin. Answer the algorithm questions using 1-4.", 12, 978.f, 485.f, 36, 18.f, GameHelper::CYAN);
             }
             else if (!act2QuizComplete)
             {
-                drawText("QUESTION " + std::to_string(act2Question + 1) + " / 5", 12, sf::Vector2f(978.f, 482.f), GameHelper::CYAN);
-                drawWrappedText(getAct2Question(act2Question), 11, 978.f, 505.f, 36, 16.f, sf::Color::White);
+                drawText("QUESTION " + to_string(act2Question + 1) + " / 5", 12, Vector2f(978.f, 482.f), GameHelper::CYAN);
+                drawWrappedText(getAct2Question(act2Question), 11, 978.f, 505.f, 36, 16.f, Color::White);
                 for (int i = 1; i <= 4; ++i)
                 {
-                    drawWrappedText(std::to_string(i) + ". " + getAct2Option(act2Question, i), 10, 978.f, 552.f + (i - 1) * 27.f, 36, 14.f, sf::Color(215, 225, 233));
+                    drawWrappedText(to_string(i) + ". " + getAct2Option(act2Question, i), 10, 978.f, 552.f + (i - 1) * 27.f, 36, 14.f, Color(215, 225, 233));
                 }
                 drawWrappedText(act2Feedback, 10, 978.f, 640.f, 36, 14.f, act2QuestionAnswered ? GameHelper::GOLD : GameHelper::CYAN);
                 if (act2QuestionAnswered)
-                    drawText("ENTER: next question", 10, sf::Vector2f(978.f, 674.f), GameHelper::GOLD);
+                    drawText("ENTER: next question", 10, Vector2f(978.f, 674.f), GameHelper::GOLD);
             }
             else
             {
-                drawText("KNOWLEDGE CHECK COMPLETE", 12, sf::Vector2f(978.f, 490.f), GameHelper::GOLD);
-                drawText("Correct: " + std::to_string(act2CorrectAnswers) + " / 5", 14, sf::Vector2f(978.f, 520.f), GameHelper::CYAN);
-                drawWrappedText(act2Feedback, 10, 978.f, 550.f, 36, 15.f, sf::Color::White);
-                drawText("Press R to try again.", 11, sf::Vector2f(978.f, 610.f), GameHelper::GOLD);
+                drawText("KNOWLEDGE CHECK COMPLETE", 12, Vector2f(978.f, 490.f), GameHelper::GOLD);
+                drawText("Correct: " + to_string(act2CorrectAnswers) + " / 5", 14, Vector2f(978.f, 520.f), GameHelper::CYAN);
+                drawWrappedText(act2Feedback, 10, 978.f, 550.f, 36, 15.f, Color::White);
+                drawText("Press R to try again.", 11, Vector2f(978.f, 610.f), GameHelper::GOLD);
             }
         }
-
-        // =================================================
-        // MISSIONS 2-10: ORIGINAL ALGORITHM REPORT
-        // =================================================
 
         else
         {
             drawText(
                 "ALGORITHM EXECUTION",
                 14,
-                sf::Vector2f(978.f, 455.f),
-                sf::Color(255, 105, 122)
+                Vector2f(978.f, 455.f),
+                Color(255, 105, 122)
             );
 
             drawWrappedText(
@@ -2339,7 +1922,7 @@ int main() {
                 477.f,
                 37,
                 18.f,
-                sf::Color(215, 225, 233)
+                Color(215, 225, 233)
             );
 
             if (eventStep >= 0)
@@ -2351,13 +1934,13 @@ int main() {
                 {
                     drawText(
                         "Event " +
-                        std::to_string(eventStep + 1) +
+                        to_string(eventStep + 1) +
                         "/" +
-                        std::to_string(
+                        to_string(
                             algorithmEvents.getEventCount()
                         ),
                         12,
-                        sf::Vector2f(978.f, 515.f),
+                        Vector2f(978.f, 515.f),
                         GameHelper::CYAN
                     );
 
@@ -2368,7 +1951,7 @@ int main() {
                         535.f,
                         38,
                         16.f,
-                        sf::Color(215, 225, 233)
+                        Color(215, 225, 233)
                     );
                 }
             }
@@ -2376,8 +1959,8 @@ int main() {
             drawText(
                 "FIELD REPORT",
                 14,
-                sf::Vector2f(978.f, 585.f),
-                sf::Color(255, 105, 122)
+                Vector2f(978.f, 585.f),
+                Color(255, 105, 122)
             );
 
             drawWrappedText(
@@ -2387,22 +1970,19 @@ int main() {
                 608.f,
                 37,
                 18.f,
-                sf::Color(215, 225, 233)
+                Color(215, 225, 233)
             );
         }
 
-        // =================================================
-        // FOOTER
-        // =================================================
 
-        sf::RectangleShape footer(
-            sf::Vector2f((float)GameHelper::WINDOW_W, 36.f)
+        RectangleShape footer(
+            Vector2f((float)GameHelper::WINDOW_W, 36.f)
         );
 
         footer.setPosition(0.f, 684.f);
 
         footer.setFillColor(
-            sf::Color(6, 10, 17, 245)
+            Color(6, 10, 17, 245)
         );
 
         window.draw(footer);
@@ -2412,8 +1992,8 @@ int main() {
             drawText(
                 "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   R: RESTART   |   M: MAIN MENU   |   ESC: EXIT",
                 11,
-                sf::Vector2f(20.f, 694.f),
-                sf::Color(155, 190, 205)
+                Vector2f(20.f, 694.f),
+                Color(155, 190, 205)
             );
         }
         else if (isActQuizMission())
@@ -2421,8 +2001,8 @@ int main() {
             drawText(
                 "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   PAGE UP/DOWN: MISSIONS   |   R: RESTART   |   M: MAIN MENU   |   ESC: EXIT",
                 10,
-                sf::Vector2f(20.f, 694.f),
-                sf::Color(155, 190, 205)
+                Vector2f(20.f, 694.f),
+                Color(155, 190, 205)
             );
         }
         else
@@ -2430,8 +2010,8 @@ int main() {
             drawText(
                 "WASD / ARROWS: MOVE   |   PAGE UP/DOWN: MISSIONS   |   F5: RUN   |   F6: STEP   |   R: RESTART   |   1-0: MISSIONS   |   M: MAIN MENU   |   ESC: EXIT",
                 11,
-                sf::Vector2f(20.f, 694.f),
-                sf::Color(155, 190, 205)
+                Vector2f(20.f, 694.f),
+                Color(155, 190, 205)
             );
         }
 
