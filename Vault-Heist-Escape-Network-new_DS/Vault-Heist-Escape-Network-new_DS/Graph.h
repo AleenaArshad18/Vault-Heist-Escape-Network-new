@@ -65,7 +65,6 @@ public:
     bool addVertex(int id, const string& name, float x, float y);
 
     bool addEdge(int fromID, int toID, int weight, int capacity, bool directed);
-    void sortAdjacencyLists();
 
     int getVertexCount() const;
     int getEdgeCount() const;
@@ -84,7 +83,7 @@ public:
     int getDegree(int vertexID) const;
     void getNeighbours(int vertexID, int neighbours[], int& count, int maxSize) const;
     void displayNeighbours(int vertexID) const;
-    
+
     void displayConnectedComponents() const;
 
     void BFS(int startVertexID, EventRecorder* recorder = nullptr) const;
@@ -100,7 +99,7 @@ public:
         bool visited[],
         EventRecorder* recorder
     ) const;
-   
+
     void displayEdges() const;
     bool hasNegativeWeight() const;
     bool hasNonNegativeWeights() const;

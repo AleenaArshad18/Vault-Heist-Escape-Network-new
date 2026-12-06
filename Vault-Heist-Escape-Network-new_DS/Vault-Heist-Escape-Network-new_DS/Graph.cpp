@@ -925,7 +925,7 @@ bool Graph::hasCycleDFS(
     return false;
 }
 
-bool Graph::hasCycleUndirected(EventRecorder* recorder) 
+bool Graph::hasCycleUndirected(EventRecorder* recorder)
 {
     if (!hasOnlyUndirectedEdges())
     {
@@ -1040,61 +1040,4 @@ bool Graph::hasOnlyUndirectedEdges() const
     }
 
     return true;
-}
-
-
-void Graph::sortAdjacencyLists()
-{
-    // Every adjacency list is sorted by destination vertex ID.
-    // This makes BFS and DFS traversal order predictable.
-    for (int i = 0; i < vertexCount; i++)
-    {
-        int count = 0;
-        EdgeNode* current = vertices[i].head;
-
-        while (current != nullptr)
-        {
-            count++;
-            current = current->next;
-        }
-
-        if (count < 2)
-            continue;
-
-        EdgeNode** nodes = new EdgeNode * [count];
-
-        current = vertices[i].head;
-
-        for (int j = 0; j < count; j++)
-        {
-            nodes[j] = current;
-            current = current->next;
-        }
-
-        // Sort pointers, not the actual edge data.
-        for (int j = 0; j < count - 1; j++)
-        {
-            for (int k = j + 1; k < count; k++)
-            {
-                int idJ = vertices[nodes[j]->destinationIndex].id;
-                int idK = vertices[nodes[k]->destinationIndex].id;
-
-                if (idJ > idK)
-                {
-                    EdgeNode* temp = nodes[j];
-                    nodes[j] = nodes[k];
-                    nodes[k] = temp;
-                }
-            }
-        }
-
-        vertices[i].head = nodes[0];
-
-        for (int j = 0; j < count - 1; j++)
-            nodes[j]->next = nodes[j + 1];
-
-        nodes[count - 1]->next = nullptr;
-
-        delete[] nodes;
-    }
 }

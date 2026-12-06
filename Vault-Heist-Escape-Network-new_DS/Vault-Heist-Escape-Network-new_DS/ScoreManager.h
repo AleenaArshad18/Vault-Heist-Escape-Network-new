@@ -26,7 +26,7 @@ private:
 
 public:
     ScoreManager();
-    bool completeMissionWithStars(int stars);
+
     ScoreManager(const ScoreManager& other) = delete;
     ScoreManager& operator=(const ScoreManager& other) = delete;
 

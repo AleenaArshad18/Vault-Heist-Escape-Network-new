@@ -23,32 +23,6 @@ ScoreManager::ScoreManager()
     totalStars = 0;
 }
 
-bool ScoreManager::completeMissionWithStars(int stars)
-{
-    if (!missionActive || stars < 1 || stars > 3)
-        return false;
-
-    currentStars = stars;
-
-    if (!missionCompleted[currentMissionID])
-    {
-        missionCompleted[currentMissionID] = true;
-        completedMissionCount++;
-    }
-
-    if (currentStars > missionStars[currentMissionID])
-    {
-        totalStars -= missionStars[currentMissionID];
-        missionStars[currentMissionID] = currentStars;
-        totalStars += currentStars;
-    }
-
-    missionActive = false;
-    missionFailed = false;
-
-    return true;
-}
-
 void ScoreManager::resetCurrentAttempt()
 {
     currentHeat = 0;

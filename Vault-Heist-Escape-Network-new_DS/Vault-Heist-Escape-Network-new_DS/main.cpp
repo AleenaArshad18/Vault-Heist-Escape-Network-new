@@ -1,4 +1,3 @@
-
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include <cmath>
@@ -6,9 +5,6 @@
 #include "LevelManager.h"
 #include "AlgorithmRunner.h"
 #include "GameHelper.h"
-#include "ScoutDistricts.h"
-#include "ScoreManager.h"
-
 namespace {
     constexpr unsigned WINDOW_W = 1280, WINDOW_H = 720;
     constexpr float GRAPH_LEFT = 105.f, GRAPH_RIGHT = 870.f;
@@ -32,7 +28,6 @@ namespace {
         float y = (maxY > minY)
             ? (v.y - minY) / (maxY - minY)
             : .5f;
-
         return {
             GRAPH_LEFT + 65.f + x * (GRAPH_RIGHT - GRAPH_LEFT - 130.f),
             GRAPH_TOP + 45.f + y * (GRAPH_BOTTOM - GRAPH_TOP - 90.f)
@@ -191,15 +186,6 @@ int main() {
 
     EventRecorder algorithmEvents;
     AlgorithmRunner algorithmRunner;
-
-    ScoutDistricts scout;
-    ScoreManager scoreManager;
-
-    bool scoutRingActive = false;
-    float scoutRingTime = 0.f;
-    sf::Vector2f scoutRingPosition;
-
-    float scoutFlashTimer[10] = {};
 
     int eventStep = -1;
 
@@ -374,24 +360,6 @@ int main() {
 
             graph = levels.getCurrentGraph();
 
-            if (mission == 2)
-            {
-                scout.start(graph, 1);
-
-                scoreManager.startMission(
-                    2,
-                    false,
-                    true,
-                    0
-                );
-
-                scoutRingActive = false;
-                scoutRingTime = 0.f;
-
-                for (int i = 0; i < 10; i++)
-                    scoutFlashTimer[i] = 0.f;
-            }
-
             currentVertex = 0;
             previousVertex = -1;
 
@@ -426,44 +394,6 @@ int main() {
 
             mapFeedback =
                 "Explore the city, then press F5 to begin.";
-        };
-
-    auto nextScoutStage = [&]()
-        {
-            int nextStage = scout.getStage() + 1;
-
-            if (nextStage > 4)
-                return;
-
-            if (nextStage == 3)
-            {
-                levels.loadScoutMapB();
-                graph = levels.getCurrentGraph();
-
-                scout.changeStage(3, graph);
-            }
-            else if (nextStage == 4)
-            {
-                levels.loadMission(2);
-                graph = levels.getCurrentGraph();
-
-                scout.changeStage(4, graph);
-            }
-            else
-            {
-                scout.changeStage(nextStage, graph);
-            }
-
-            currentVertex = 0;
-            previousVertex = -1;
-            visitedCount = 0;
-
-            travelling = false;
-            moveTime = 0.f;
-
-            actorPos = screenPos(getVertex(0));
-
-            status = "Stage started. Follow the algorithm rules.";
         };
 
     // ----------------------------------------------------
@@ -628,14 +558,6 @@ int main() {
             if (!graph || travelling)
                 return;
 
-            // Mission 2 restrictions:
-            // No manual movement during Stage 4 or component flooding.
-            if (mission == 2 &&
-                (scout.getStage() == 4 || scout.isFloodRunning()))
-            {
-                return;
-            }
-
             const ::Vertex* current = getVertex(currentVertex);
 
             if (!current)
@@ -729,8 +651,7 @@ int main() {
                 // F5: START QUIZ OR RUN ALGORITHM
                 // -----------------------------------------
 
-                if (event.key.code == sf::Keyboard::F5 &&
-                    mission != 2)
+                if (event.key.code == sf::Keyboard::F5)
                 {
                     if (mission == 1)
                     {
@@ -839,7 +760,6 @@ int main() {
 
                 if (event.key.code == sf::Keyboard::F6 &&
                     mission != 1 &&
-                    mission != 2 &&
                     algorithmEvents.getEventCount() > 0)
                 {
                     if (eventStep + 1 <
@@ -868,198 +788,6 @@ int main() {
                 // -----------------------------------------
                 // CHARACTER MOVEMENT
                 // -----------------------------------------
-
-
-// -----------------------------------------
-// MISSION 2: SCOUT THE DISTRICTS CONTROLS
-// -----------------------------------------
-
-                if (mission == 2)
-                {
-                    // SPACE: Scout the district nearest to the player.
-                    if (event.key.code == sf::Keyboard::Space)
-                    {
-                        if (!travelling && !scout.isFloodRunning() &&
-                            !scout.isWaitingForComponentAnswer() &&
-                            !scout.isStageComplete())
-                        {
-                            int nearestID = -1;
-                            float nearestDistance = 34.f;
-
-                            for (int i = 0;
-                                graph && i < graph->getVertexCount();
-                                i++)
-                            {
-                                const ::Vertex* v = graph->getVertexAt(i);
-
-                                if (!v)
-                                    continue;
-
-                                float d = GameHelper::distance(
-                                    actorPos,
-                                    screenPos(v)
-                                );
-
-                                if (d < nearestDistance)
-                                {
-                                    nearestDistance = d;
-                                    nearestID = v->id;
-                                }
-                            }
-
-                            if (nearestID == -1)
-                            {
-                                status = "Stand on a district, then press SPACE.";
-                            }
-                            else
-                            {
-                                bool valid = scout.scout(nearestID);
-
-                                if (valid)
-                                {
-                                    const ::Vertex* v = getVertex(nearestID);
-
-                                    if (v)
-                                    {
-                                        scoutRingPosition = screenPos(v);
-                                        scoutRingTime = 0.f;
-                                        scoutRingActive = true;
-                                    }
-
-                                    status = "District successfully scouted.";
-                                }
-                                else
-                                {
-                                    if (nearestID >= 0 && nearestID < 10)
-                                        scoutFlashTimer[nearestID] = 0.75f;
-
-                                    if (scout.getStage() == 1)
-                                        status = "Incorrect. Scout the FRONT of the queue.";
-
-                                    else if (scout.getStage() == 2)
-                                        status = "Incorrect. Choose the lowest unvisited neighbour.";
-
-                                    else if (scout.getStage() == 3)
-                                        status = "This district already belongs to a component.";
-                                }
-                            }
-                        }
-                    }
-
-                    // B: Backtrack during DFS.
-                    if (event.key.code == sf::Keyboard::B &&
-                        scout.getStage() == 2 &&
-                        !travelling)
-                    {
-                        int oldTop = scout.getCurrentNode();
-
-                        if (scout.backtrack())
-                        {
-                            int newTop = scout.getCurrentNode();
-
-                            if (newTop >= 0 && newTop != oldTop)
-                                moveToVertex(newTop);
-
-                            status =
-                                "Backtracked. The finished node has been removed from the stack.";
-                        }
-                        else
-                        {
-                            status =
-                                "You cannot backtrack while an unvisited neighbour remains.";
-                        }
-                    }
-
-                    // Stage 3: Answer the number of connected components.
-                    if (scout.getStage() == 3 &&
-                        scout.isWaitingForComponentAnswer())
-                    {
-                        int answer = 0;
-
-                        if (event.key.code == sf::Keyboard::Num1) answer = 1;
-                        if (event.key.code == sf::Keyboard::Num2) answer = 2;
-                        if (event.key.code == sf::Keyboard::Num3) answer = 3;
-                        if (event.key.code == sf::Keyboard::Num4) answer = 4;
-                        if (event.key.code == sf::Keyboard::Num5) answer = 5;
-
-                        if (answer != 0)
-                        {
-                            if (scout.answerComponents(answer))
-                                status = "Correct! You found all three connected components.";
-                            else
-                                status = "Incorrect component count. Try again.";
-                        }
-                    }
-
-                    // Stage 4: Classify the DFS edge.
-                    if (scout.getStage() == 4 &&
-                        !scout.isStageComplete() &&
-                        !travelling)
-                    {
-                        int answer = 0;
-
-                        if (event.key.code == sf::Keyboard::Num1) answer = 1;
-                        if (event.key.code == sf::Keyboard::Num2) answer = 2;
-                        if (event.key.code == sf::Keyboard::Num3) answer = 3;
-
-                        if (answer != 0)
-                        {
-                            if (scout.answerCycle(answer))
-                            {
-                                if (scout.isStageComplete())
-                                {
-                                    status = "Cycle confirmed!";
-                                }
-                                else
-                                {
-                                    const ScoutDistricts::CycleCheck* check =
-                                        scout.getCurrentCheck();
-
-                                    if (check && check->current != currentVertex)
-                                        moveToVertex(check->current);
-
-                                    status =
-                                        "Correct classification. Continue to the next road.";
-                                }
-                            }
-                            else
-                            {
-                                status =
-                                    "Incorrect classification. Check the neighbour and parent.";
-                            }
-                        }
-                    }
-
-                    // ENTER: Continue to the next stage.
-                    if (event.key.code == sf::Keyboard::Enter &&
-                        scout.isStageComplete())
-                    {
-                        if (scout.getStage() < 4)
-                        {
-                            nextScoutStage();
-                        }
-                        else
-                        {
-                            int totalMistakes =
-                                scout.getMistakes(1) +
-                                scout.getMistakes(2) +
-                                scout.getMistakes(3) +
-                                scout.getMistakes(4);
-
-                            int finalStars = 1;
-
-                            if (totalMistakes == 0)
-                                finalStars = 3;
-                            else if (totalMistakes <= 2)
-                                finalStars = 2;
-
-                            scoreManager.completeMissionWithStars(finalStars);
-
-                            status = "SCOUT THE DISTRICTS COMPLETE!";
-                        }
-                    }
-                }
-
 
                 if (event.key.code == sf::Keyboard::Up ||
                     event.key.code == sf::Keyboard::W)
@@ -1108,8 +836,7 @@ int main() {
                 // Disabled while Mission 1 quiz is active.
                 // -----------------------------------------
 
-                if (mission != 2 &&
-                    !(mission == 1 && mapQuizStarted) &&
+                if (!(mission == 1 && mapQuizStarted) &&
                     event.key.code >= sf::Keyboard::Num1 &&
                     event.key.code <= sf::Keyboard::Num9)
                 {
@@ -1124,8 +851,7 @@ int main() {
                     }
                 }
 
-                if (mission != 2 &&
-                    !(mission == 1 && mapQuizStarted) &&
+                if (!(mission == 1 && mapQuizStarted) &&
                     event.key.code == sf::Keyboard::Num0 &&
                     levels.getMissionCount() >= 10)
                 {
@@ -1138,8 +864,7 @@ int main() {
             // MOUSE CLICK MOVEMENT
             // =================================================
 
-            if (mission != 2 &&
-                event.type == sf::Event::MouseButtonPressed &&
+            if (event.type == sf::Event::MouseButtonPressed &&
                 event.mouseButton.button == sf::Mouse::Left &&
                 !travelling)
             {
@@ -1192,36 +917,6 @@ int main() {
         // =================================================
         // CHARACTER ANIMATION
         // =================================================
-
-
-// ====================================================
-// MISSION 2: UPDATE SCOUTING CONTROLLER
-// ====================================================
-
-        if (mission == 2)
-        {
-            scout.update(dt);
-
-            if (scoutRingActive)
-            {
-                scoutRingTime += dt;
-
-                if (scoutRingTime >= 0.9f)
-                    scoutRingActive = false;
-            }
-
-            for (int i = 0; i < 10; i++)
-            {
-                if (scoutFlashTimer[i] > 0.f)
-                {
-                    scoutFlashTimer[i] -= dt;
-
-                    if (scoutFlashTimer[i] < 0.f)
-                        scoutFlashTimer[i] = 0.f;
-                }
-            }
-        }
-
 
         if (travelling)
         {
@@ -1664,43 +1359,6 @@ int main() {
         // DRAW GRAPH VERTICES
         // =================================================
 
-
-
-// =================================================
-// DRAW SUCCESSFUL SCOUTING RING
-// =================================================
-
-        if (mission == 2 && scoutRingActive)
-        {
-            float t = scoutRingTime / 0.9f;
-
-            if (t > 1.f)
-                t = 1.f;
-
-            float radius =
-                GameHelper::NODE_RADIUS +
-                (80.f - GameHelper::NODE_RADIUS) * t;
-
-            sf::CircleShape ring(radius);
-
-            ring.setOrigin(radius, radius);
-            ring.setPosition(scoutRingPosition);
-            ring.setFillColor(sf::Color::Transparent);
-
-            sf::Color ringColor(
-                255,
-                197,
-                83,
-                static_cast<sf::Uint8>(255.f * (1.f - t))
-            );
-
-            ring.setOutlineColor(ringColor);
-            ring.setOutlineThickness(3.f);
-
-            window.draw(ring);
-        }
-
-
         for (int i = 0;
             graph && i < graph->getVertexCount();
             i++)
@@ -2135,15 +1793,6 @@ int main() {
         {
             drawText(
                 "WASD / ARROWS: MOVE   |   F5: START QUIZ   |   1-4: ANSWER   |   ENTER: NEXT   |   R: RESTART   |   ESC: EXIT",
-                11,
-                sf::Vector2f(20.f, 694.f),
-                sf::Color(155, 190, 205)
-            );
-        }
-        else if (mission == 2)
-        {
-            drawText(
-                "WASD / ARROWS: MOVE   |   SPACE: SCOUT   |   B: BACKTRACK   |   1-3: ANSWER   |   ENTER: NEXT STAGE   |   R: RESTART   |   ESC: EXIT",
                 11,
                 sf::Vector2f(20.f, 694.f),
                 sf::Color(155, 190, 205)

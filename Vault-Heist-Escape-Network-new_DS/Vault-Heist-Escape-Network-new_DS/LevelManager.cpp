@@ -171,9 +171,8 @@ bool LevelManager::buildMissionGraph(int missionID)
 
     bool success = true;
 
-    if (missionID == 1)
+    if (missionID == 1 || missionID == 2)
     {
-        // Mission 1 remains unchanged.
         success = currentGraph->addVertex(0, "Vault", 100, 250) &&
             currentGraph->addVertex(1, "Bank", 280, 120) &&
             currentGraph->addVertex(2, "Airport", 460, 250) &&
@@ -186,23 +185,12 @@ bool LevelManager::buildMissionGraph(int missionID)
         success = success && currentGraph->addEdge(1, 4, 5, 10, false);
         success = success && currentGraph->addEdge(2, 4, 2, 10, false);
         success = success && currentGraph->addEdge(3, 4, 4, 10, false);
-        success = success && currentGraph->addEdge(2, 3, 1, 10, false);
-    }
-    else if (missionID == 2)
-    {
-        // Map A for BFS, DFS and cycle detection.
-        success = currentGraph->addVertex(0, "Vault", 100, 250) &&
-            currentGraph->addVertex(1, "Bank", 280, 120) &&
-            currentGraph->addVertex(2, "Airport", 460, 250) &&
-            currentGraph->addVertex(3, "Museum", 280, 390) &&
-            currentGraph->addVertex(4, "Safehouse", 620, 120);
 
-        success = success && currentGraph->addEdge(0, 1, 2, 10, false);
-        success = success && currentGraph->addEdge(0, 2, 4, 10, false);
-        success = success && currentGraph->addEdge(0, 3, 3, 10, false);
-        success = success && currentGraph->addEdge(1, 4, 5, 10, false);
-        success = success && currentGraph->addEdge(2, 3, 1, 10, false);
-        success = success && currentGraph->addEdge(2, 4, 6, 10, false);
+        if (missionID == 1)
+        {
+            success = success &&
+                currentGraph->addEdge(2, 3, 1, 10, false);
+        }
     }
 
     else if (missionID == 3)
@@ -314,9 +302,6 @@ bool LevelManager::buildMissionGraph(int missionID)
         success = success && currentGraph->addEdge(4, 5, 0, 4, true);
     }
 
-    if (success)
-        currentGraph->sortAdjacencyLists();
-
     return success;
 }
 
@@ -339,41 +324,4 @@ int LevelManager::getCurrentMissionID() const
 bool LevelManager::isMissionLoaded() const
 {
     return currentGraph != nullptr && currentMissionID != 0;
-}
-
-
-bool LevelManager::loadScoutMapB()
-{
-    delete currentGraph;
-    currentGraph = nullptr;
-
-    // Three separate components:
-    // {0,1,2}, {3,4}, and {5}.
-    currentGraph = new Graph(6, 3);
-
-    bool success = true;
-
-    success = currentGraph->addVertex(0, "Vault", 100, 150);
-    success = success && currentGraph->addVertex(1, "Bank", 220, 150);
-    success = success && currentGraph->addVertex(2, "Airport", 340, 150);
-    success = success && currentGraph->addVertex(3, "Museum", 520, 150);
-    success = success && currentGraph->addVertex(4, "Safehouse", 660, 150);
-    success = success && currentGraph->addVertex(5, "Harbor", 700, 420);
-
-    success = success && currentGraph->addEdge(0, 1, 0, 10, false);
-    success = success && currentGraph->addEdge(1, 2, 0, 10, false);
-    success = success && currentGraph->addEdge(3, 4, 0, 10, false);
-
-    if (!success)
-    {
-        delete currentGraph;
-        currentGraph = nullptr;
-        return false;
-    }
-
-    currentGraph->sortAdjacencyLists();
-
-    currentMissionID = 2;
-
-    return true;
 }
