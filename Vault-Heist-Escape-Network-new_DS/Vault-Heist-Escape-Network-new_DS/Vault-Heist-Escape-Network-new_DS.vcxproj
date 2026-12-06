@@ -70,6 +70,14 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IncludePath>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
@@ -117,7 +125,7 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include</AdditionalIncludeDirectories>
       <CompileAs>CompileAsCpp</CompileAs>
     </ClCompile>
     <Link>
@@ -128,7 +136,7 @@
 ;sfml-system-d.lib
 ;sfml-network-d.lib
 ;sfml-audio-d.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
@@ -143,7 +151,7 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalIncludeDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include;C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\include</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -153,7 +161,7 @@
 sfml-system.lib;
 sfml-network.lib;
 sfml-audio.lib</AdditionalDependencies>
-      <AdditionalLibraryDirectories>C:\Users\ITSolutions\Downloads\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\Users\HP\source\repos\SFML-2.6.2-windows-vc17-64-bit (1)\SFML-2.6.2\lib</AdditionalLibraryDirectories>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
