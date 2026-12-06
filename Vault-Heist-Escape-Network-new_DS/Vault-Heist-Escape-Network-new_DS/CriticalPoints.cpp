@@ -109,16 +109,7 @@ void CriticalPoints::DFS(
                 bridgeCount++;
 
                 if (recorder != nullptr)
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::BRIDGE_FOUND,
-                        currentVertex->id,
-                        current->edgeID,
-                        currentVertex->id,
-                        neighbourVertex->id,
-                        current->weight,
-                        low[neighbour],
-                        "Bridge found"
-                    ));
+                    recorder->record(AlgorithmEvent( AlgorithmEvent::BRIDGE_FOUND,  currentVertex->id,  current->edgeID, currentVertex->id,  neighbourVertex->id, current->weight, low[neighbour],  "Bridge found" ));
             }
 
             if (parentEdgeID != -1 &&
@@ -135,16 +126,7 @@ void CriticalPoints::DFS(
                 low[currentIndex] = discovery[neighbour];
 
             if (recorder != nullptr && oldLow != low[currentIndex])
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::LOW_LINK_UPDATED,
-                    currentVertex->id,
-                    current->edgeID,
-                    currentVertex->id,
-                    neighbourVertex->id,
-                    oldLow,
-                    low[currentIndex],
-                    "Low-link updated using back edge"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::LOW_LINK_UPDATED,  currentVertex->id,  current->edgeID, currentVertex->id, neighbourVertex->id,  oldLow, low[currentIndex], "Low-link updated using back edge" ));
         }
 
         current = current->next;
@@ -155,13 +137,7 @@ void CriticalPoints::DFS(
 }
 
 
-bool CriticalPoints::findCriticalPoints(
-    const Graph& graph,
-    Edge bridges[],
-    int& bridgeCount,
-    int articulationPoints[],
-    int& articulationCount,
-    EventRecorder* recorder) const
+bool CriticalPoints::findCriticalPoints(const Graph& graph, Edge bridges[], int& bridgeCount, int articulationPoints[], int& articulationCount,  EventRecorder* recorder) const
 {
     int vertexCount = graph.getVertexCount();
     int edgeCount = graph.getEdgeCount();
@@ -170,11 +146,7 @@ bool CriticalPoints::findCriticalPoints(
     articulationCount = 0;
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_STARTED,
-            -1, -1, -1, -1, 0, 0,
-            "Critical Points started"
-        ));
+        recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_STARTED,  -1, -1, -1, -1, 0, 0,  "Critical Points started" ));
 
     for (int i = 0; i < edgeCount; i++)
     {
@@ -185,11 +157,7 @@ bool CriticalPoints::findCriticalPoints(
             cout << "Bridges and articulation points require an undirected graph!" << endl;
 
             if (recorder != nullptr)
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::ALGORITHM_FAILED,
-                    -1, edge->id, edge->fromID, edge->toID,
-                    0, 0, "Critical Points requires an undirected graph"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, -1, edge->id, edge->fromID, edge->toID,  0, 0, "Critical Points requires an undirected graph" ));
 
             return false;
         }
@@ -214,19 +182,7 @@ bool CriticalPoints::findCriticalPoints(
     {
         if (!visited[i])
         {
-            DFS(
-                graph,
-                i,
-                -1,
-                timer,
-                visited,
-                discovery,
-                low,
-                bridges,
-                bridgeCount,
-                articulationFlags,
-                recorder
-            );
+            DFS( graph,  i,  -1, timer,  visited,  discovery, low,  bridges,  bridgeCount,  articulationFlags, recorder );
         }
     }
 
@@ -240,12 +196,7 @@ bool CriticalPoints::findCriticalPoints(
             articulationCount++;
 
             if (recorder != nullptr)
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::ARTICULATION_FOUND,
-                    vertex->id, -1, -1, -1,
-                    discovery[i], low[i],
-                    "Articulation point found"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::ARTICULATION_FOUND,  vertex->id, -1, -1, -1, discovery[i], low[i], "Articulation point found"));
         }
     }
 
@@ -255,12 +206,7 @@ bool CriticalPoints::findCriticalPoints(
     delete[] articulationFlags;
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_COMPLETED,
-            -1, -1, -1, -1,
-            bridgeCount, articulationCount,
-            "Critical Points completed"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_COMPLETED,  -1, -1, -1, -1,  bridgeCount, articulationCount, "Critical Points completed"  ));
 
     return true;
 }

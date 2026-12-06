@@ -5,12 +5,7 @@
 
 using namespace std;
 
-bool BellmanFord::findShortestPaths(
-    const Graph& graph,
-    int startVertexID,
-    int distances[],
-    int previous[],
-    EventRecorder* recorder) const
+bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, int distances[], int previous[], EventRecorder* recorder) const
 {
     const int INF = 1000000000;
 
@@ -31,11 +26,7 @@ bool BellmanFord::findShortestPaths(
 
         if (recorder != nullptr)
         {
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                startVertexID, -1, -1, -1,
-                0, 0, "Starting vertex not found"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, startVertexID, -1, -1, -1, 0, 0, "Starting vertex not found" ));
         }
 
         return false;
@@ -45,17 +36,9 @@ bool BellmanFord::findShortestPaths(
 
     if (recorder != nullptr)
     {
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_STARTED,
-            startVertexID, -1, -1, -1,
-            0, 0, "Bellman-Ford started"
-        ));
+        recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_STARTED, startVertexID, -1, -1, -1, 0, 0, "Bellman-Ford started" ));
 
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::VERTEX_DISCOVERED,
-            startVertexID, -1, -1, -1,
-            0, 0, "Starting vertex discovered"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::VERTEX_DISCOVERED, startVertexID, -1, -1, -1,  0, 0, "Starting vertex discovered" ));
     }
 
     // Relax all edges V-1 times.
@@ -75,27 +58,16 @@ bool BellmanFord::findShortestPaths(
 
             if (recorder != nullptr)
             {
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::EDGE_EXAMINED,
-                    edge->toID,
-                    edge->id,
-                    edge->fromID,
-                    edge->toID,
-                    edge->weight,
-                    distances[fromIndex],
-                    "Examining forward edge"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::EDGE_EXAMINED,  edge->toID, edge->id,  edge->fromID, edge->toID, edge->weight,  distances[fromIndex],  "Examining forward edge" ));
             }
 
             // Relax the forward direction.
 
             if (distances[fromIndex] != INF)
             {
-                long long newDistance =
-                    (long long)distances[fromIndex] + edge->weight;
+                long long newDistance = (long long)distances[fromIndex] + edge->weight;
 
-                if (newDistance < distances[toIndex] &&
-                    newDistance > -INF)
+                if (newDistance < distances[toIndex] && newDistance > -INF)
                 {
                     int oldDistance = distances[toIndex];
 
@@ -107,28 +79,10 @@ bool BellmanFord::findShortestPaths(
                     {
                         if (oldDistance == INF)
                         {
-                            recorder->record(AlgorithmEvent(
-                                AlgorithmEvent::VERTEX_DISCOVERED,
-                                edge->toID,
-                                edge->id,
-                                edge->fromID,
-                                edge->toID,
-                                (int)newDistance,
-                                oldDistance,
-                                "Vertex discovered"
-                            ));
+                            recorder->record(AlgorithmEvent( AlgorithmEvent::VERTEX_DISCOVERED, edge->toID,  edge->id,  edge->fromID,  edge->toID, (int)newDistance,   oldDistance, "Vertex discovered" ));
                         }
 
-                        recorder->record(AlgorithmEvent(
-                            AlgorithmEvent::EDGE_RELAXED,
-                            edge->toID,
-                            edge->id,
-                            edge->fromID,
-                            edge->toID,
-                            oldDistance,
-                            (int)newDistance,
-                            "Distance updated"
-                        ));
+                        recorder->record(AlgorithmEvent( AlgorithmEvent::EDGE_RELAXED, edge->toID, edge->id, edge->fromID,  edge->toID,  oldDistance,   (int)newDistance,  "Distance updated" ));
                     }
                 }
             }
@@ -139,25 +93,14 @@ bool BellmanFord::findShortestPaths(
             {
                 if (recorder != nullptr)
                 {
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::EDGE_EXAMINED,
-                        edge->fromID,
-                        edge->id,
-                        edge->toID,
-                        edge->fromID,
-                        edge->weight,
-                        distances[toIndex],
-                        "Examining reverse edge"
-                    ));
+                    recorder->record(AlgorithmEvent( AlgorithmEvent::EDGE_EXAMINED, edge->fromID, edge->id, edge->toID,  edge->fromID,  edge->weight, distances[toIndex], "Examining reverse edge" ));
                 }
 
                 if (distances[toIndex] != INF)
                 {
-                    long long newDistance =
-                        (long long)distances[toIndex] + edge->weight;
+                    long long newDistance = (long long)distances[toIndex] + edge->weight;
 
-                    if (newDistance < distances[fromIndex] &&
-                        newDistance > -INF)
+                    if (newDistance < distances[fromIndex] && newDistance > -INF)
                     {
                         int oldDistance = distances[fromIndex];
 
@@ -169,43 +112,21 @@ bool BellmanFord::findShortestPaths(
                         {
                             if (oldDistance == INF)
                             {
-                                recorder->record(AlgorithmEvent(
-                                    AlgorithmEvent::VERTEX_DISCOVERED,
-                                    edge->fromID,
-                                    edge->id,
-                                    edge->toID,
-                                    edge->fromID,
-                                    (int)newDistance,
-                                    oldDistance,
-                                    "Vertex discovered"
-                                ));
+                                recorder->record(AlgorithmEvent( AlgorithmEvent::VERTEX_DISCOVERED,  edge->fromID, edge->id, edge->toID,  edge->fromID,  (int)newDistance,   oldDistance,  "Vertex discovered" ));
                             }
 
-                            recorder->record(AlgorithmEvent(
-                                AlgorithmEvent::EDGE_RELAXED,
-                                edge->fromID,
-                                edge->id,
-                                edge->toID,
-                                edge->fromID,
-                                oldDistance,
-                                (int)newDistance,
-                                "Distance updated"
-                            ));
+                            recorder->record(AlgorithmEvent( AlgorithmEvent::EDGE_RELAXED, edge->fromID,  edge->id,  edge->toID, edge->fromID,  oldDistance, (int)newDistance,  "Distance updated" ));
                         }
                     }
                 }
             }
         }
 
-        // Stop early if no distances changed.
-
         if (!updated)
         {
             break;
         }
     }
-
-    // Check for reachable negative-weight cycles.
 
     for (int i = 0; i < edgeCount; i++)
     {
@@ -216,8 +137,7 @@ bool BellmanFord::findShortestPaths(
 
         if (distances[fromIndex] != INF)
         {
-            long long newDistance =
-                (long long)distances[fromIndex] + edge->weight;
+            long long newDistance = (long long)distances[fromIndex] + edge->weight;
 
             if (newDistance < distances[toIndex])
             {
@@ -225,22 +145,9 @@ bool BellmanFord::findShortestPaths(
 
                 if (recorder != nullptr)
                 {
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::NEGATIVE_CYCLE_DETECTED,
-                        edge->toID,
-                        edge->id,
-                        edge->fromID,
-                        edge->toID,
-                        (int)newDistance,
-                        distances[toIndex],
-                        "Reachable negative-weight cycle detected"
-                    ));
+                    recorder->record(AlgorithmEvent( AlgorithmEvent::NEGATIVE_CYCLE_DETECTED, edge->toID, edge->id,  edge->fromID,  edge->toID,  (int)newDistance, distances[toIndex], "Reachable negative-weight cycle detected" ));
 
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::ALGORITHM_FAILED,
-                        -1, -1, -1, -1,
-                        0, 0, "Bellman-Ford failed: negative cycle"
-                    ));
+                    recorder->record(AlgorithmEvent(AlgorithmEvent::ALGORITHM_FAILED,  -1, -1, -1, -1, 0, 0, "Bellman-Ford failed: negative cycle" ));
                 }
 
                 return false;
@@ -249,8 +156,7 @@ bool BellmanFord::findShortestPaths(
 
         if (!edge->directed && distances[toIndex] != INF)
         {
-            long long newDistance =
-                (long long)distances[toIndex] + edge->weight;
+            long long newDistance =(long long)distances[toIndex] + edge->weight;
 
             if (newDistance < distances[fromIndex])
             {
@@ -258,22 +164,9 @@ bool BellmanFord::findShortestPaths(
 
                 if (recorder != nullptr)
                 {
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::NEGATIVE_CYCLE_DETECTED,
-                        edge->fromID,
-                        edge->id,
-                        edge->toID,
-                        edge->fromID,
-                        (int)newDistance,
-                        distances[fromIndex],
-                        "Reachable negative-weight cycle detected"
-                    ));
+                    recorder->record(AlgorithmEvent( AlgorithmEvent::NEGATIVE_CYCLE_DETECTED, edge->fromID, edge->id,  edge->toID,edge->fromID,  (int)newDistance, distances[fromIndex], "Reachable negative-weight cycle detected" ));
 
-                    recorder->record(AlgorithmEvent(
-                        AlgorithmEvent::ALGORITHM_FAILED,
-                        -1, -1, -1, -1,
-                        0, 0, "Bellman-Ford failed: negative cycle"
-                    ));
+                    recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, -1, -1, -1, -1, 0, 0, "Bellman-Ford failed: negative cycle"  ));
                 }
 
                 return false;
@@ -283,11 +176,7 @@ bool BellmanFord::findShortestPaths(
 
     if (recorder != nullptr)
     {
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_COMPLETED,
-            -1, -1, -1, -1,
-            0, 0, "Bellman-Ford completed"
-        ));
+        recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_COMPLETED, -1, -1, -1, -1, 0, 0, "Bellman-Ford completed" ));
     }
 
     return true;
