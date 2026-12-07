@@ -12,7 +12,7 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
     int vertexCount = graph.getVertexCount();
     int edgeCount = graph.getEdgeCount();
 
-    for (int i = 0; i < vertexCount; i++)
+    for (int i = 0; i < vertexCount; i++)  //initializing 
     {
         distances[i] = INF;
         previous[i] = -1;
@@ -20,7 +20,7 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
 
     int startIndex = graph.getVertexIndexByID(startVertexID);
 
-    if (startIndex == -1)
+    if (startIndex == -1)  //If the starting vertex doesn't exist, the algorithm cannot continue.
     {
         cout << "Starting vertex not found!" << endl;
 
@@ -29,10 +29,10 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
             recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, startVertexID, -1, -1, -1, 0, 0, "Starting vertex not found" ));
         }
 
-        return false;
+        return false; //false if the starting vertex doesn't exist or a reachable negative-weight cycle is detected
     }
 
-    distances[startIndex] = 0;
+    distances[startIndex] = 0;  //The distance from Vault to itself is zero.
 
     if (recorder != nullptr)
     {
@@ -51,8 +51,8 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
         {
             const Edge* edge = graph.getEdgeAt(i);
 
-            int fromIndex = graph.getVertexIndexByID(edge->fromID);
-            int toIndex = graph.getVertexIndexByID(edge->toID);
+            int fromIndex = graph.getVertexIndexByID(edge->fromID);  //fromIndex: Where the edge starts
+            int toIndex = graph.getVertexIndexByID(edge->toID);  //toIndex: Where the edge ends.
 
             // Examine the forward direction.
 
@@ -63,7 +63,7 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
 
             // Relax the forward direction.
 
-            if (distances[fromIndex] != INF)
+            if (distances[fromIndex] != INF)   //relaxation
             {
                 long long newDistance = (long long)distances[fromIndex] + edge->weight;
 
@@ -89,7 +89,7 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
 
             // Undirected edges can also be relaxed in reverse.
 
-            if (!edge->directed)
+            if (!edge->directed)  //Handle undirected edges
             {
                 if (recorder != nullptr)
                 {
@@ -122,7 +122,7 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
             }
         }
 
-        if (!updated)
+        if (!updated)  //If an entire round finishes without changing any distance, we have nothing left to improve.
         {
             break;
         }
@@ -179,5 +179,5 @@ bool BellmanFord::findShortestPaths(  const Graph& graph,  int startVertexID, in
         recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_COMPLETED, -1, -1, -1, -1, 0, 0, "Bellman-Ford completed" ));
     }
 
-    return true;
+    return true; //shortest paths are successfully calculated.
 }
