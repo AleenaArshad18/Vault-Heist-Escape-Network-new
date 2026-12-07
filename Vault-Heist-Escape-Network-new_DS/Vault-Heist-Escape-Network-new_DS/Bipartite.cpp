@@ -4,6 +4,10 @@
 
 using namespace std;
 
+
+//bipartite if we can divide all its vertices into two separate groups such that no two connected vertices belong to the same group
+//false: The graph is not bipartite, or it contains directed edges
+
 bool Bipartite::checkBipartite(  const Graph& graph,  int colours[], EventRecorder* recorder) const
 {
     int vertexCount = graph.getVertexCount();
@@ -30,12 +34,16 @@ bool Bipartite::checkBipartite(  const Graph& graph,  int colours[], EventRecord
         }
     }
 
-    int* queue = new int[vertexCount];
+    int* queue = new int[vertexCount];  //We use a queue to visit vertices level by level using BFS (Breadth-First Search)
 
     for (int start = 0; start < vertexCount; start++)
     {
         if (colours[start] != -1)
             continue;
+
+        //If a vertex is already coloured, we skip it.
+        //If it is uncoloured, we start a new BFS from it.
+        //This ensures that every connected component is checked, not just the first one.
 
         int front = 0;
         int rear = 0;
