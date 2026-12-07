@@ -3,6 +3,10 @@
 
 using namespace std;
 
+//Edmonds-Karp finds the maximum amount of flow that can travel from a source vertex to a destination vertex
+// without exceeding the capacities of the edges
+//find the maximum possible total flow from S to T
+
 struct ResidualEdge
 {
     int from;
@@ -31,11 +35,7 @@ bool EdmondsKarp::findMaxFlow(
     minCutCount = 0;
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_STARTED,
-            sourceID, -1, -1, -1, 0, 0,
-            "Edmonds-Karp started"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_STARTED, sourceID, -1, -1, -1, 0, 0, "Edmonds-Karp started" ));
 
     int source = graph.getVertexIndexByID(sourceID);
     int sink = graph.getVertexIndexByID(sinkID);
@@ -43,11 +43,7 @@ bool EdmondsKarp::findMaxFlow(
     if (vertexCount == 0 || source == -1 || sink == -1 || source == sink)
     {
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                sourceID, -1, sourceID, sinkID,
-                0, 0, "Invalid source or sink"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, sourceID, -1, sourceID, sinkID, 0, 0, "Invalid source or sink" ));
 
         return false;
     }
@@ -55,11 +51,7 @@ bool EdmondsKarp::findMaxFlow(
     if (edgeCount > 0 && minCutEdges == nullptr)
     {
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                -1, -1, -1, -1,
-                0, 0, "Minimum cut output array is missing"
-            ));
+            recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_FAILED, -1, -1, -1, -1, 0, 0, "Minimum cut output array is missing" ));
 
         return false;
     }
@@ -73,12 +65,7 @@ bool EdmondsKarp::findMaxFlow(
         if (!edge->directed || edge->capacity < 0)
         {
             if (recorder != nullptr)
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::ALGORITHM_FAILED,
-                    -1, edge->id, edge->fromID, edge->toID,
-                    edge->capacity, 0,
-                    "Edmonds-Karp requires directed edges with nonnegative capacities"
-                ));
+                recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_FAILED,  -1, edge->id, edge->fromID, edge->toID, edge->capacity, 0, "Edmonds-Karp requires directed edges with nonnegative capacities" ));
 
             return false;
         }

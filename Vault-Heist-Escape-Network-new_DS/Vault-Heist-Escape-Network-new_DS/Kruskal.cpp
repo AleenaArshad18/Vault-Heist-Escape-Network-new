@@ -4,6 +4,7 @@
 #include "MinHeap.h"
 #include "EventRecorder.h"
 #include <iostream>
+//Minimum Spanning Tree (MST) of an undirected, weighted graph
 
 using namespace std;
 
@@ -21,22 +22,14 @@ bool Kruskal::findMST(
     totalWeight = 0;
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_STARTED,
-            -1, -1, -1, -1,
-            0, 0, "Kruskal started"
-        ));
+        recorder->record(AlgorithmEvent(  AlgorithmEvent::ALGORITHM_STARTED,  -1, -1, -1, -1,  0, 0, "Kruskal started" ));
 
     if (vertexCount == 0)
     {
         cout << "Graph is empty!" << endl;
 
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                -1, -1, -1, -1,
-                0, 0, "Kruskal failed: empty graph"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED, -1, -1, -1, -1,  0, 0, "Kruskal failed: empty graph" ));
 
         return false;
     }
@@ -50,11 +43,7 @@ bool Kruskal::findMST(
             cout << "Kruskal requires an undirected graph!" << endl;
 
             if (recorder != nullptr)
-                recorder->record(AlgorithmEvent(
-                    AlgorithmEvent::ALGORITHM_FAILED,
-                    -1, edge->id, edge->fromID, edge->toID,
-                    0, 0, "Kruskal requires an undirected graph"
-                ));
+                recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED,  -1, edge->id, edge->fromID, edge->toID, 0, 0, "Kruskal requires an undirected graph"   ));
 
             return false;
         }
@@ -161,23 +150,13 @@ bool Kruskal::findMST(
         cout << "Minimum Spanning Tree does not exist. Graph is disconnected!" << endl;
 
         if (recorder != nullptr)
-            recorder->record(AlgorithmEvent(
-                AlgorithmEvent::ALGORITHM_FAILED,
-                -1, -1, -1, -1,
-                mstCount, vertexCount - 1,
-                "Kruskal failed: graph is disconnected"
-            ));
+            recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_FAILED,   -1, -1, -1, -1, mstCount, vertexCount - 1, "Kruskal failed: graph is disconnected" ));
 
         return false;
     }
 
     if (recorder != nullptr)
-        recorder->record(AlgorithmEvent(
-            AlgorithmEvent::ALGORITHM_COMPLETED,
-            -1, -1, -1, -1,
-            totalWeight, mstCount,
-            "Kruskal completed"
-        ));
+        recorder->record(AlgorithmEvent( AlgorithmEvent::ALGORITHM_COMPLETED, -1, -1, -1, -1,  totalWeight, mstCount,  "Kruskal completed"  ));
 
     return true;
 }
